@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Database, Plus, Shuffle, Trash2, Pencil } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { triggerStorageCleanup } from '../../lib/storageCleanup';
 import { getQuestionImageUrl } from '../../lib/imageUpload';
 import { DIFFICULTY_LABELS } from '../../constants/chapters';
 import { SUBJECT_PRESETS, GRADES } from '../../constants/subjectPresets';
@@ -60,6 +61,7 @@ export const QuestionBank: React.FC<Props> = ({ currentUser }) => {
     if (!confirm('Xóa câu hỏi này khỏi Kho bài tập?')) return;
     const { error } = await supabase.from('question_bank').delete().eq('id', id);
     if (error) return alert('Không xóa được: ' + error.message);
+    triggerStorageCleanup();
     setRows(prev => prev.filter(r => r.id !== id));
   };
 

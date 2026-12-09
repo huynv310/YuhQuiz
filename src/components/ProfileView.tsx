@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Mail, Fingerprint, Phone, School, Cake, GraduationCap, User, Save, Lock, TriangleAlert, X, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { triggerStorageCleanup } from '../lib/storageCleanup';
 import { GRADES } from '../constants/subjectPresets';
 import { useReveal } from '../lib/motion';
 import { signOutEverywhere } from '../lib/session';
@@ -50,6 +51,7 @@ const DeleteAccountModal: React.FC<{ profile: any; isTeacher: boolean; onClose: 
     setBusy(true); setErr(null);
     const { error } = await supabase.rpc('delete_my_account', { p_confirm: typed.trim() });
     if (error) { setBusy(false); return setErr(error.message || 'Không xóa được tài khoản.'); }
+    triggerStorageCleanup();
     try { listRescue().forEach(r => removeRescue(r.sessionToken)); } catch { /* noop */ }
     try { await signOutEverywhere(); } catch { /* tài khoản đã bị xóa, phiên sẽ tự hết hạn */ }
     window.location.replace('/');

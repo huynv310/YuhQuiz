@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Paperclip, FileText } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { triggerStorageCleanup } from '../../lib/storageCleanup';
 import { getQuestionImageUrl, uploadSolutionFile, MAX_SOLUTION_FILES, SolutionFile } from '../../lib/imageUpload';
 import { SUBJECT_PRESETS, GRADES } from '../../constants/subjectPresets';
 import { DIFFICULTY_LABELS } from '../../constants/chapters';
@@ -56,6 +57,7 @@ export const EditQuestionModal: React.FC<Props> = ({ question: q, userId, tagHin
     }).eq('id', q.id);
     setBusy(false);
     if (err) return setError('Không lưu được: ' + err.message);
+    triggerStorageCleanup();
     onSaved();
     onClose();
   };

@@ -4,6 +4,7 @@ import {
   Sparkles, FileText, ClipboardList, Lock, Globe, Users, Settings2, Sliders 
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { triggerStorageCleanup } from '../lib/storageCleanup';
 import { SUBJECT_PRESETS, MAX_QUESTION_LIMITS, GRADES } from '../constants/subjectPresets';
 import { parseBatchAnswerText } from '../utils/answerParser';
 import { compressPdf } from '../lib/pdfCompress';
@@ -382,6 +383,7 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
       if (isEditing) {
         const { error } = await supabase.from('exams').update(examPayload).eq('id', examId);
         if (error) throw error;
+        triggerStorageCleanup();
       } else {
         const { data, error } = await supabase.from('exams').insert(examPayload).select().single();
         if (error) throw error;

@@ -13,9 +13,17 @@ create schema auth; create schema storage;
 create table auth.users(id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}');
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid',true),'')::uuid $$;
 create table storage.buckets(id text primary key,name text,public bool,file_size_limit bigint,allowed_mime_types text[]);
-create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,owner uuid);
+create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,owner uuid,created_at timestamptz default now());
 alter table storage.objects enable row level security;
 create function storage.foldername(n text) returns text[] language sql as $$ select string_to_array(n,'/') $$;
+create function storage.protect_delete() returns trigger language plpgsql as $$
+begin
+  if current_setting('storage.allow_delete_query', true) is distinct from 'true' then
+    raise exception 'Direct deletion from storage tables is not allowed. Use the Storage API instead.';
+  end if;
+  return old;
+end $$;
+create trigger protect_objects_delete before delete on storage.objects for each row execute function storage.protect_delete();
 create function auth.role() returns text language sql stable as $$ select 'authenticated' $$;
 create publication supabase_realtime;
 create role anon nologin; create role authenticated nologin; create role service_role nologin;
@@ -148,8 +156,14 @@ check('storage: teacher cannot write into other folder', await putObj(T, `${S}/a
 check('storage: student cannot upload (even own folder)', await putObj(S, `${S}/a.webp`), denied);
 check('storage: other bucket not writable via this policy', await putObj(T, `${T}/a.webp`, 'avatars'), denied);
 check('storage: anon cannot list bucket (public URL still works)', await as(S, 'anon', "select name from storage.objects where bucket_id='question-images'"), v => v.length === 0 || denied(v));
-check('storage: student cannot delete teacher file', await as(S, 'authenticated', `delete from storage.objects where name='${T}/a.webp' returning name`), empty);
-check('storage: teacher deletes own file', await as(T, 'authenticated', `delete from storage.objects where name='${T}/a.webp' returning name`), v => v.length === 1);
+const asStorageApi = async (uid, role, sql) => {
+  await db.exec(`reset role; select set_config('request.uid','${uid}',false); select set_config('storage.allow_delete_query','true',false); set role ${role};`);
+  try { return (await db.query(sql)).rows; } catch (e) { return new Error(e.message); }
+  finally { await db.exec(`reset role; select set_config('storage.allow_delete_query','',false);`); }
+};
+check('storage: direct SQL delete blocked by protect_delete', await as(T, 'authenticated', `delete from storage.objects where name='${T}/a.webp' returning name`), v => v instanceof Error && /Direct deletion from storage tables is not allowed/.test(v.message));
+check('storage: student cannot delete teacher file', await asStorageApi(S, 'authenticated', `delete from storage.objects where name='${T}/a.webp' returning name`), empty);
+check('storage: teacher deletes own file', await asStorageApi(T, 'authenticated', `delete from storage.objects where name='${T}/a.webp' returning name`), v => v.length === 1);
 // ---- Giáo viên chấm lại / thu bài qua RPC (UPDATE trực tiếp đã bị thu quyền) ----
 check('client UPDATE submissions is blocked for teacher', await as(T,'authenticated',`update submissions set score=10 where exam_id='${EX}'`), denied);
 await db.exec(`reset role; update exam_answer_keys set part_1_keys='{"1":"A","2":"C"}' where exam_id='${EX}'`);
@@ -244,30 +258,34 @@ check('rl: per-key row cap (spam ≤ 50)', await (async()=>{ const K3='c'.repeat
     ('${T}','x',1,'${pA}','A','[{"path":"${pS}","type":"pdf","name":"s.pdf"}]'),
     ('${T}','x',1,'${pB}','A','[]'),
     ('${T}','x',1,'${pB}','A','[]')`);
-  const cnt = async n => (await db.query(`select count(*)::int c from storage.objects where name='${n}'`)).rows[0].c;
+  const queued = async (bucket, n) => {
+    await db.exec('reset role');
+    return (await db.query(`select count(*)::int c from public.storage_cleanup_queue where bucket_id=$1 and object_path=$2`, [bucket, n])).rows[0].c;
+  };
   await as(T, 'authenticated', `delete from question_bank where content_image_url='${pB}' and id=(select id from question_bank where content_image_url='${pB}' limit 1)`);
-  check('release: shared file kept while another row uses it', [{ c: await cnt(pB) }], v => v[0].c === 1);
+  check('release: shared file NOT queued while another row uses it', [{ c: await queued('question-images', pB) }], v => v[0].c === 0);
   await as(T, 'authenticated', `delete from question_bank where content_image_url='${pB}'`);
-  check('release: file removed with last reference', [{ c: await cnt(pB) }], v => v[0].c === 0);
+  check('release: file queued with last reference', [{ c: await queued('question-images', pB) }], v => v[0].c === 1);
   await as(T, 'authenticated', `update question_bank set solution_files='[]' where content_image_url='${pA}'`);
-  check('release: dropped solution file is removed', [{ c: await cnt(pS) }], v => v[0].c === 0);
+  check('release: dropped solution file is queued', [{ c: await queued('question-images', pS) }], v => v[0].c === 1);
   await as(T, 'authenticated', `delete from question_bank where content_image_url='${pA}'`);
-  check('release: question image removed', [{ c: await cnt(pA) }], v => v[0].c === 0);
+  check('release: question image queued', [{ c: await queued('question-images', pA) }], v => v[0].c === 1);
   check('account: wrong code rejected', await as(S, 'authenticated', `select public.delete_my_account('WRONG')`), denied);
   check('account: anon cannot call', await as(S, 'anon', `select public.delete_my_account('HS000000')`), denied);
   await db.exec('reset role');
   const code = (await db.query(`select user_code from profiles where id='${S}'`)).rows[0].user_code;
-  check('account: student deletes self with code', await as(S, 'authenticated', `select public.delete_my_account('${code.toLowerCase()}')`), v => true);
+  check('account: student deletes self with code', await as(S, 'authenticated', `select public.delete_my_account('${code.toLowerCase()}')`), v => !(v instanceof Error));
   await db.exec('reset role');
   check('account: profile + auth user gone', (await db.query(`select (select count(*)::int from profiles where id='${S}') p,(select count(*)::int from auth.users where id='${S}') u`)).rows, v => v[0].p === 0 && v[0].u === 0);
+  const pDraft = `${T}/${H('d')}.webp`;
   await db.exec(`insert into question_bank(author_id,chapter_name,difficulty,content_image_url,correct_key) values('${T}','x',1,'${pB}','A')`);
-  await db.exec(`insert into storage.objects(bucket_id,name,owner) values('question-images','${pB}','${T}')`);
+  await db.exec(`insert into storage.objects(bucket_id,name,owner) values('question-images','${pB}','${T}'),('question-images','${pDraft}','${T}')`);
   const tcode = (await db.query(`select user_code from profiles where id='${T}'`)).rows[0].user_code;
-  check('account: teacher deletes self', await as(T, 'authenticated', `select public.delete_my_account('${tcode}')`), v => true);
+  check('account: teacher deletes self without protect_delete error', await as(T, 'authenticated', `select public.delete_my_account('${tcode}')`), v => !(v instanceof Error));
   await db.exec('reset role');
-  check('account: teacher data + files purged', (await db.query(`select (select count(*)::int from question_bank where author_id='${T}') q,(select count(*)::int from exams where author_id='${T}') e,(select count(*)::int from storage.objects where name like '${T}/%') o`)).rows, v => v[0].q === 0 && v[0].e === 0 && v[0].o === 0);
+  check('account: teacher data purged + draft file queued', (await db.query(`select (select count(*)::int from question_bank where author_id='${T}') q,(select count(*)::int from exams where author_id='${T}') e,(select count(*)::int from public.storage_cleanup_queue where object_path='${pDraft}') o`)).rows, v => v[0].q === 0 && v[0].e === 0 && v[0].o === 1);
 }
-// ---- 20261015: autogen exam, storage leak regex 24 hex, score precision ----
+// ---- 20261015 + 20261019: autogen exam, storage cleanup queue, dedup race guard ----
 {
   const T2 = '99999999-9999-9999-9999-999999999999';
   await db.exec(`insert into auth.users(id,email,raw_user_meta_data) values ('${T2}','t2@x.com','{"phone":"0909","role":"teacher","full_name":"GV2"}');`);
@@ -279,8 +297,41 @@ check('rl: per-key row cap (spam ≤ 50)', await (async()=>{ const K3='c'.repeat
   await db.exec(`insert into storage.objects(bucket_id,name,owner) values('question-images','${p24}','${T2}')`);
   await db.exec(`insert into question_bank(author_id,chapter_name,difficulty,content_image_url,correct_key) values ('${T2}','Ch1',1,'${p24}','A')`);
   check('release: 24-char hash question image registered', (await db.query(`select count(*)::int c from storage.objects where name='${p24}'`)).rows, v => v[0].c === 1);
-  await as(T2, 'authenticated', `delete from question_bank where content_image_url='${p24}'`);
-  check('release: 24-char hash question image removed on delete', (await db.query(`select count(*)::int c from storage.objects where name='${p24}'`)).rows, v => v[0].c === 0);
+  check('release: 24-char hash question image queued on delete without error',
+    await as(T2, 'authenticated', `delete from question_bank where content_image_url='${p24}' returning id`), v => Array.isArray(v) && v.length === 1);
+  await db.exec('reset role');
+  check('release: 24-char hash present in cleanup queue', (await db.query(`select count(*)::int c from public.storage_cleanup_queue where bucket_id='question-images' and object_path='${p24}'`)).rows, v => v[0].c === 1);
+
+  // 2. Exam delete & PDF update queue exam-pdfs + protect dedup race
+  const pdf1 = `exams/${'e'.repeat(64)}.pdf`, pdf2 = `exams/${'f'.repeat(64)}.pdf`;
+  const pdfUrl1 = `https://x.supabase.co/storage/v1/object/public/exam-pdfs/${pdf1}`;
+  const pdfUrl2 = `https://x.supabase.co/storage/v1/object/public/exam-pdfs/${pdf2}`;
+  const exPdf1 = '99999999-1111-1111-1111-111111111111', exPdf2 = '99999999-2222-2222-2222-222222222222';
+  await as(T2, 'authenticated', `insert into exams(id,title,grade,duration_minutes,pdf_url,config) values ('${exPdf1}','PDF1',12,45,'${pdfUrl1}','{}'),('${exPdf2}','PDF2',12,45,'${pdfUrl1}','{}')`);
+  check('exam update: shared PDF not queued while exPdf2 still uses it',
+    await as(T2, 'authenticated', `update exams set pdf_url='${pdfUrl2}' where id='${exPdf1}' returning id`), v => Array.isArray(v) && v.length === 1);
+  await db.exec('reset role');
+  check('exam update: shared pdf1 not in queue yet', (await db.query(`select count(*)::int c from public.storage_cleanup_queue where object_path='${pdf1}'`)).rows, v => v[0].c === 0);
+  check('exam delete: last exam using pdf1 deletes cleanly and queues pdf1',
+    await as(T2, 'authenticated', `delete from exams where id='${exPdf2}' returning id`), v => Array.isArray(v) && v.length === 1);
+  await db.exec('reset role');
+  check('exam delete: pdf1 queued in exam-pdfs', (await db.query(`select count(*)::int c from public.storage_cleanup_queue where bucket_id='exam-pdfs' and object_path='${pdf1}'`)).rows, v => v[0].c === 1);
+
+  // Security & service_role pop/ack + dedup race guard
+  check('queue: authenticated cannot read queue', await as(T2, 'authenticated', `select * from public.storage_cleanup_queue`), denied);
+  check('queue: anon cannot pop batch', await as(T2, 'anon', `select * from public.pop_storage_cleanup_batch(10)`), denied);
+  check('queue: authenticated cannot pop batch', await as(T2, 'authenticated', `select * from public.pop_storage_cleanup_batch(10)`), denied);
+  // Re-use pdf1 before pop runs → pop must discard pdf1 from queue and NOT return it
+  await as(T2, 'authenticated', `insert into exams(title,grade,duration_minutes,pdf_url,config) values ('PDF Reused',12,45,'${pdfUrl1}','{}')`);
+  const popped = await as(T2, 'service_role', `select * from public.pop_storage_cleanup_batch(100)`);
+  check('queue: service_role pops orphaned paths and spares reused pdf1', popped, v => Array.isArray(v) && v.some(r => r.object_path === p24) && !v.some(r => r.object_path === pdf1));
+  const p24Id = popped.find(r => r.object_path === p24).id;
+  await as(T2, 'service_role', `select public.ack_storage_cleanup(ARRAY[]::bigint[], $j$[{"id":${p24Id},"error":"boom"}]$j$::jsonb)`);
+  await db.exec('reset role');
+  check('queue: failed ack increments attempts and records error', (await db.query(`select attempts, last_error from public.storage_cleanup_queue where id=${p24Id}`)).rows, v => v[0]?.attempts === 1 && v[0]?.last_error === 'boom');
+  await as(T2, 'service_role', `select public.ack_storage_cleanup(ARRAY[${p24Id}]::bigint[], '[]'::jsonb)`);
+  await db.exec('reset role');
+  check('queue: done ack removes row from queue', (await db.query(`select count(*)::int c from public.storage_cleanup_queue where id=${p24Id}`)).rows, v => v[0].c === 0);
 
   // 2. Exam with nullable pdf_url and question_images
   const EX_BANK = '88888888-8888-8888-8888-888888888881';

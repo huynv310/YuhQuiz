@@ -13,3 +13,12 @@ jobs:
           curl -fsS -X POST "${{ secrets.SUPABASE_URL }}/rest/v1/rpc/ping" \
             -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
             -H "Content-Type: application/json" -d "{}" > /dev/null
+      - name: Cleanup orphaned storage objects
+        env:
+          CLEANUP_CRON_SECRET: ${{ secrets.CLEANUP_CRON_SECRET }}
+        run: |
+          if [ -n "$CLEANUP_CRON_SECRET" ]; then
+            curl -fsS -X POST "https://yuhquiz.id.vn/api/storage/cleanup" \
+              -H "x-cleanup-secret: $CLEANUP_CRON_SECRET" \
+              -H "Content-Type: application/json" -d "{}" > /dev/null
+          fi

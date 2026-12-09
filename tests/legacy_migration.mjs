@@ -17,9 +17,17 @@ async function freshDb() {
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid',true),'')::uuid $$;
   create function auth.role() returns text language sql stable as $$ select 'authenticated' $$;
   create table storage.buckets(id text primary key,name text,public bool,file_size_limit bigint,allowed_mime_types text[]);
-  create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,owner uuid);
+  create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,owner uuid,created_at timestamptz default now());
   alter table storage.objects enable row level security;
   create function storage.foldername(n text) returns text[] language sql as $$ select string_to_array(n,'/') $$;
+  create function storage.protect_delete() returns trigger language plpgsql as $$
+  begin
+    if current_setting('storage.allow_delete_query', true) is distinct from 'true' then
+      raise exception 'Direct deletion from storage tables is not allowed. Use the Storage API instead.';
+    end if;
+    return old;
+  end $$;
+  create trigger protect_objects_delete before delete on storage.objects for each row execute function storage.protect_delete();
   create publication supabase_realtime;
   create role anon nologin; create role authenticated nologin; create role service_role nologin;
   grant usage on schema public,auth,storage to anon,authenticated,service_role;

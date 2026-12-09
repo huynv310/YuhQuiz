@@ -10,7 +10,7 @@ npm run typecheck && npm test && npm run test:db && npm run build
 `test:db` chạy `schema.sql` rồi migration bảo mật trên Postgres nhúng; nếu fail thì không được deploy.
 
 ## 1. Supabase
-1. Tạo project mới (staging). Lưu **Project URL** và **anon key** (Settings → API). Không cần service-role key ở bất kỳ đâu.
+1. Tạo project mới (staging). Lưu **Project URL** và **anon key** (Settings → API). Riêng **service_role key** chỉ dùng ở server Vercel cho endpoint dọn file Storage (`/api/storage/cleanup`).
 2. SQL Editor → chạy lần lượt:
    1. `supabase/schema.sql`
    2. `supabase/migrations/20260919_security_hardening.sql`
@@ -24,6 +24,7 @@ npm run typecheck && npm test && npm run test:db && npm run build
    10. `supabase/migrations/20260927_legacy_cleanup.sql` (bỏ hàm chấm bài cũ, policy `teacher_profiles` luôn-đúng, chuyển `pg_trgm`/`unaccent` sang schema `extensions`)
    ... các migration tiếp theo đến:
    27. `supabase/migrations/20261015_fix_autogen_exam_and_storage_leak.sql` (cho phép `pdf_url` nullable cho đề sinh từ kho bài tập, RPC nguyên tử `create_exam_from_bank`, sửa regex giải phóng ảnh câu hỏi 24-char hash trong Storage, nâng cấp thang điểm `submissions` lên `NUMERIC(5,2)`)
+   28. ... tới `supabase/migrations/20261019_storage_cleanup_queue.sql` (chuyển cơ chế dọn file sang hàng đợi `storage_cleanup_queue` để `/api/storage/cleanup` xóa qua Storage API, tránh lỗi `Direct deletion from storage tables is not allowed`)
 
    Migration **xóa cột `exams.answer_keys`** sau khi chép sang `exam_answer_keys`. Với DB đã có dữ liệu thật: backup trước (Database → Backups, hoặc `pg_dump`).
 3. Authentication → Providers: bật Email (và Google nếu dùng). Authentication → URL Configuration: đặt **Site URL** và **Redirect URLs** = domain Vercel (và `http://localhost:5173` khi dev).
@@ -35,8 +36,9 @@ Settings → Secrets and variables → Actions:
 |---|---|
 | `SUPABASE_URL` | Project URL |
 | `SUPABASE_ANON_KEY` | anon key |
+| `CLEANUP_CRON_SECRET` | Chuỗi bí mật ngẫu nhiên (tùy chọn, khớp với Vercel để dọn vét Storage định kỳ) |
 
-`keepalive.yml` gọi RPC `ping` mỗi 3 ngày để project free không bị tạm dừng sau 7 ngày không hoạt động.
+`keepalive.yml` gọi RPC `ping` mỗi 3 ngày để project free không bị tạm dừng sau 7 ngày không hoạt động, đồng thời gọi `/api/storage/cleanup` để dọn vét các tệp mồ côi còn lại trong hàng đợi.
 
 ## 3. Vercel
 Import repo, **Root Directory = `exam-platform`**. Environment Variables:
@@ -45,10 +47,12 @@ Import repo, **Root Directory = `exam-platform`**. Environment Variables:
 | `VITE_SUPABASE_URL` | Project URL | build-time |
 | `VITE_SUPABASE_ANON_KEY` | anon key | build-time |
 | `VITE_USE_BFF` | `true` | bật cookie httpOnly |
-| `SUPABASE_URL` | Project URL | server (`/api/auth/*`) |
+| `SUPABASE_URL` | Project URL | server (`/api/auth/*`, `/api/storage/*`) |
 | `SUPABASE_ANON_KEY` | anon key | server |
+| `SUPABASE_SERVICE_ROLE_KEY` | service_role key | server-only (`/api/storage/cleanup`), KHÔNG đặt tiền tố `VITE_` |
+| `CLEANUP_CRON_SECRET` | Chuỗi bí mật ngẫu nhiên | server-only, khớp với secret trên GitHub Actions |
 
-Không đặt `SUPABASE_SERVICE_ROLE_KEY`; code không dùng và không nên có.
+Tuyệt đối **không** đặt tiền tố `VITE_` cho `SUPABASE_SERVICE_ROLE_KEY` hoặc `CLEANUP_CRON_SECRET` để tránh lộ ra bundle trình duyệt.
 Hobby plan chỉ dành cho dự án phi thương mại. Nếu thu phí thì dùng Pro hoặc chuyển sang nền tảng khác.
 
 ## 4. Smoke test thủ công (dùng 3 trình duyệt/profile: GV, HS-A, HS-B)

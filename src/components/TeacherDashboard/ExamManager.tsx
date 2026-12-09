@@ -8,6 +8,7 @@ import {
   RotateCcw, StopCircle, Share2, Copy, Link, QrCode, X
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { triggerStorageCleanup } from '../../lib/storageCleanup';
 import { toCachedPdfUrl } from '../../lib/pdfUrl';
 import { Exam, Submission } from '../../types/exam';
 import { CreateExamModal } from '../CreateExamModal';
@@ -199,6 +200,7 @@ export const ExamManager: React.FC<TeacherDashboardProps> = ({
     try {
       const { error } = await supabase.from('exams').delete().eq('id', examId);
       if (error) throw error;
+      triggerStorageCleanup();
       alert('Đã xóa kỳ thi thành công!');
       if (selectedExam?.id === examId) {
         setSelectedExam(null);

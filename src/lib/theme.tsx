@@ -6,14 +6,14 @@ export type ResolvedTheme = 'light' | 'dark';
 const STORAGE_KEY = 'yq_theme_pref';
 
 function readStoredPreference(): ThemePreference {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return 'system';
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
   } catch {
     // Ignore storage access errors in restricted frames
   }
-  return 'light';
+  return 'system';
 }
 
 export function resolveTheme(pref: ThemePreference): ResolvedTheme {
@@ -59,7 +59,7 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  preference: 'light',
+  preference: 'system',
   resolvedTheme: 'light',
   setPreference: () => {},
   cyclePreference: () => {},

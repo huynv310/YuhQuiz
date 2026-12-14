@@ -9,8 +9,9 @@
     <script>
       (function () {
         try {
-          var pref = localStorage.getItem('yq_theme_pref') || 'light';
-          var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var raw = localStorage.getItem('yq_theme_pref');
+          var pref = (raw === 'light' || raw === 'dark' || raw === 'system') ? raw : 'system';
+          var dark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
           var theme = dark ? 'dark' : 'light';
           var root = document.documentElement;
           root.dataset.theme = theme;

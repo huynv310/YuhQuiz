@@ -65,13 +65,13 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ exam, submis
     >
       <div className="space-y-2.5">
         {isLoading ? (
-          <div className="h-48 flex flex-col items-center justify-center text-slate-400 text-xs space-y-2">
+          <div className="h-48 flex flex-col items-center justify-center text-mutedForeground/80 text-xs space-y-2">
             <RefreshCw className="w-6 h-6 animate-spin text-primary" />
             <p>Đang tải bảng xếp hạng...</p>
           </div>
         ) : topStudents.length === 0 ? (
-          <div className="h-48 flex flex-col items-center justify-center text-slate-400 text-xs space-y-2">
-            <Users className="w-8 h-8 text-slate-300" />
+          <div className="h-48 flex flex-col items-center justify-center text-mutedForeground/80 text-xs space-y-2">
+            <Users className="w-8 h-8 text-mutedForeground/60" />
             <p>Chưa có thí sinh nào nộp bài thi này để lập bảng xếp hạng.</p>
           </div>
         ) : (
@@ -80,8 +80,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ exam, submis
             const tone = rank === 1 ? 'warning' : rank === 2 ? 'neutral' : rank === 3 ? 'primary' : 'neutral';
             const itemBg =
               rank === 1
-                ? 'bg-amber-50/40 border-amber-200'
-                : 'bg-white border-slate-200';
+                ? 'bg-amber-500/12 border-amber-500/35'
+                : 'bg-surface border-border';
 
             return (
               <div
@@ -93,9 +93,9 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ exam, submis
                     #{rank}
                   </Badge>
                   <div className="min-w-0">
-                    <span className="font-bold text-sm text-slate-900 block truncate">{sub.student_name}</span>
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                      <span>Lớp: <b className="text-slate-700">{sub.class_name}</b></span>
+                    <span className="font-bold text-sm text-foreground block truncate">{sub.student_name}</span>
+                    <div className="flex items-center gap-2 text-[11px] text-mutedForeground">
+                      <span>Lớp: <b className="text-mutedForeground">{sub.class_name}</b></span>
                       {sub.school && (
                         <>
                           <span>·</span>
@@ -108,12 +108,12 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ exam, submis
 
                 <div className="text-right space-y-0.5 shrink-0">
                   <div className="text-base font-bold font-mono tabular-nums text-primary">
-                    {sub.score} <span className="text-xs font-normal text-slate-400">/ 10đ</span>
+                    {sub.score} <span className="text-xs font-normal text-mutedForeground/80">/ 10đ</span>
                   </div>
                   {sub.cheat_count === 0 ? (
-                    <span className="text-[11px] text-emerald-700 font-medium">Tập trung 100%</span>
+                    <span className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">Tập trung 100%</span>
                   ) : (
-                    <span className="text-[11px] text-slate-400">Rời tab: {sub.cheat_count} lần</span>
+                    <span className="text-[11px] text-mutedForeground/80">Rời tab: {sub.cheat_count} lần</span>
                   )}
                 </div>
               </div>

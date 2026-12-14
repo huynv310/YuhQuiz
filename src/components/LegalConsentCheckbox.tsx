@@ -14,14 +14,14 @@ export const LegalConsentCheckbox: React.FC<LegalConsentCheckboxProps> = ({
 }) => (
   <label
     htmlFor={id}
-    className="flex items-start gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] sm:text-xs text-slate-700 cursor-pointer leading-relaxed"
+    className="flex items-start gap-2.5 p-3 rounded-2xl bg-surfaceMuted/60 border border-border text-[11px] sm:text-xs text-mutedForeground cursor-pointer leading-relaxed"
   >
     <input
       id={id}
       type="checkbox"
       checked={checked}
       onChange={(e) => onChange(e.target.checked)}
-      className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary shrink-0"
+      className="mt-0.5 h-4 w-4 rounded border-border text-primary focus:ring-primary shrink-0"
     />
     <span>
       Tôi đã đọc và đồng ý với{' '}
@@ -33,7 +33,7 @@ export const LegalConsentCheckbox: React.FC<LegalConsentCheckboxProps> = ({
         Chính sách bảo vệ dữ liệu cá nhân
       </Link>{' '}
       và việc sử dụng cookie phiên bắt buộc.{' '}
-      <span className="text-slate-500">
+      <span className="text-mutedForeground">
         (Nếu bạn dưới 16 tuổi, vui lòng bảo đảm đã có sự đồng ý của cha, mẹ hoặc người giám hộ hợp pháp theo Điều 20
         Nghị định 13/2023/NĐ-CP.)
       </span>

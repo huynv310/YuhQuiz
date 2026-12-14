@@ -116,14 +116,14 @@ export const SchoolCombobox: React.FC<SchoolComboboxProps> = ({
       {open && !disabled && (
         <div
           role="listbox"
-          className="absolute z-50 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-2xl shadow-card max-h-60 overflow-y-auto py-1 text-xs"
+          className="absolute z-50 left-0 right-0 mt-1.5 bg-surface border border-border rounded-2xl shadow-card max-h-60 overflow-y-auto py-1 text-xs text-foreground"
         >
           {allowAllOption && (
             <button
               type="button"
               onClick={() => pick('', null)}
-              className={`w-full px-3 py-2 text-left flex items-center justify-between hover:bg-slate-50 ${
-                !value ? 'text-primary font-semibold bg-blue-50/50' : 'text-slate-700'
+              className={`w-full px-3 py-2 text-left flex items-center justify-between hover:bg-surfaceMuted ${
+                !value ? 'text-primary font-semibold bg-primary-light' : 'text-foreground'
               }`}
             >
               <span>{allLabel}</span>
@@ -140,8 +140,8 @@ export const SchoolCombobox: React.FC<SchoolComboboxProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => pick(item.name, item.id.startsWith('local-') ? null : item.id)}
-                className={`w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-slate-50 ${
-                  active ? 'text-primary font-semibold bg-blue-50/50' : 'text-slate-700'
+                className={`w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-surfaceMuted ${
+                  active ? 'text-primary font-semibold bg-primary-light' : 'text-foreground'
                 }`}
               >
                 <span className="truncate">{item.name}</span>
@@ -154,7 +154,7 @@ export const SchoolCombobox: React.FC<SchoolComboboxProps> = ({
             <button
               type="button"
               onClick={() => pick(canonicalInput, null)}
-              className="w-full px-3 py-2 text-left flex items-center gap-2 text-primary font-semibold border-t border-slate-100 hover:bg-blue-50/50"
+              className="w-full px-3 py-2 text-left flex items-center gap-2 text-primary font-semibold border-t border-border hover:bg-primary-light"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">Dùng tên trường: &ldquo;{canonicalInput}&rdquo;</span>
@@ -162,7 +162,7 @@ export const SchoolCombobox: React.FC<SchoolComboboxProps> = ({
           )}
 
           {items.length === 0 && (allowAllOption || canonicalInput.length < 2) && (
-            <p className="px-3 py-2 text-slate-400">Nhập tên trường để tìm hoặc thêm mới</p>
+            <p className="px-3 py-2 text-mutedForeground">Nhập tên trường để tìm hoặc thêm mới</p>
           )}
         </div>
       )}

@@ -107,21 +107,21 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
 
   return (
     <div className="fixed inset-0 yq-overlay z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Hoàn tất thông tin cá nhân">
-      <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 md:p-8 shadow-modal relative font-sans text-slate-900">
+      <div className="yq-dialog-panel bg-surface border border-border rounded-[27px] max-w-md w-full p-6 md:p-8 shadow-modal relative font-sans text-foreground">
         <div className="text-center mb-5">
-          <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center text-white font-extrabold mx-auto shadow-sm mb-3">
+          <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center text-primary-ink font-extrabold mx-auto shadow-sm mb-3">
             <Check className="w-7 h-7" />
           </div>
-          <h3 className="font-extrabold text-lg text-gray-900 leading-tight">
+          <h3 className="font-extrabold text-lg text-foreground leading-tight">
             Hoàn Tất Thông Tin Cá Nhân
           </h3>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-mutedForeground mt-1">
             Chào mừng <b>{user.email}</b>. Vui lòng bổ sung thông tin để bắt đầu sử dụng.
           </p>
         </div>
 
         {errorMsg && (
-          <div className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-2xl flex items-start space-x-2 text-xs text-rose-700">
+          <div className="mb-4 p-3 bg-rose-500/12 border border-rose-500/35 rounded-2xl flex items-start space-x-2 text-xs text-rose-700 dark:text-rose-300">
             <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
@@ -129,15 +129,15 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
 
         <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
           <div>
-            <label className="font-bold text-gray-700 block mb-1.5">Vai trò của bạn trong hệ thống *</label>
+            <label className="font-bold text-mutedForeground block mb-1.5">Vai trò của bạn trong hệ thống *</label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setRole('student')}
                 className={`py-2.5 px-3 rounded-full border font-semibold flex items-center justify-center space-x-2 transition-colors ${
                   role === 'student'
-                    ? 'border-primary bg-blue-50 text-blue-700'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                    ? 'border-primary bg-primary-light text-primary'
+                    : 'border-border text-mutedForeground hover:bg-surfaceMuted'
                 }`}
               >
                 <GraduationCap className="w-4 h-4" />
@@ -148,8 +148,8 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
                 onClick={() => setRole('teacher')}
                 className={`py-2.5 px-3 rounded-full border font-semibold flex items-center justify-center space-x-2 transition-colors ${
                   role === 'teacher'
-                    ? 'border-primary bg-blue-50 text-blue-700'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                    ? 'border-primary bg-primary-light text-primary'
+                    : 'border-border text-mutedForeground hover:bg-surfaceMuted'
                 }`}
               >
                 <ShieldCheck className="w-4 h-4" />
@@ -159,46 +159,46 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
           </div>
 
           <div>
-            <label className="font-bold text-gray-700 block mb-1">Họ và tên *</label>
+            <label className="font-bold text-mutedForeground block mb-1">Họ và tên *</label>
             <input
               type="text"
               required
               placeholder="VD: Nguyễn Văn A"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-2xl focus:border-primary focus:bg-white focus:outline-none transition-all"
+              className="w-full px-3.5 py-2 bg-surfaceMuted/60 border border-border rounded-2xl focus:border-primary focus:bg-surface focus:outline-none transition-all"
             />
           </div>
 
           <div>
-            <label className="font-bold text-gray-700 block mb-1">Số điện thoại *</label>
+            <label className="font-bold text-mutedForeground block mb-1">Số điện thoại *</label>
             <div className="relative">
-              <Phone className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+              <Phone className="w-4 h-4 text-mutedForeground/80 absolute left-3 top-2.5" />
               <input
                 type="tel"
                 required
                 placeholder="VD: 0912345678"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-2xl focus:border-primary focus:bg-white focus:outline-none transition-all"
+                className="w-full pl-9 pr-3 py-2 bg-surfaceMuted/60 border border-border rounded-2xl focus:border-primary focus:bg-surface focus:outline-none transition-all"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="font-bold text-gray-700 block mb-1">Ngày sinh *</label>
+              <label className="font-bold text-mutedForeground block mb-1">Ngày sinh *</label>
               <input
                 type="date"
                 required
                 value={dob}
                 onChange={(e) => setDob(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-2xl focus:border-primary focus:bg-white focus:outline-none transition-all text-xs"
+                className="w-full px-3 py-2 bg-surfaceMuted/60 border border-border rounded-2xl focus:border-primary focus:bg-surface focus:outline-none transition-all text-xs"
               />
             </div>
 
             <div>
-              <label className="font-bold text-gray-700 block mb-1">Trường học *</label>
+              <label className="font-bold text-mutedForeground block mb-1">Trường học *</label>
               <SchoolCombobox
                 value={school}
                 schoolId={schoolId}

@@ -10,7 +10,7 @@ export function normalizeShortAnswer(input: string | undefined | null): string {
 }
 
 /**
- * Chuẩn hóa chuỗi nhập liệu Phần III (Trả lời ngắn) theo đúng quy định phiếu tô 4 ký tự THPTQG 2025:
+ * Chuẩn hóa chuỗi nhập liệu Phần III (Trả lời ngắn) theo đúng quy định phiếu tô 4 ký tự tốt nghiệp THPT 2025:
  * - Chỉ cho phép chữ số 0-9, dấu trừ (-) ở vị trí đầu tiên, và tối đa 1 dấu phẩy (,) hoặc chấm (.).
  * - Giới hạn cứng tối đa 4 ký tự (bao gồm cả dấu '-' và ',' / '.').
  */

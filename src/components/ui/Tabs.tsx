@@ -26,7 +26,7 @@ export function Tabs<T extends string = string>({
 }: TabsProps<T>) {
   if (variant === 'underline') {
     return (
-      <div role="tablist" aria-label={ariaLabel} className={`flex flex-wrap gap-1.5 border-b border-slate-200 pb-2 ${className}`}>
+      <div role="tablist" aria-label={ariaLabel} className={`flex flex-wrap gap-2 border-b border-border pb-2.5 ${className}`}>
         {items.map((item) => {
           const active = item.id === value;
           return (
@@ -36,8 +36,10 @@ export function Tabs<T extends string = string>({
               role="tab"
               aria-selected={active}
               onClick={() => onChange(item.id)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                active ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                active
+                  ? 'bg-primary text-primary-ink'
+                  : 'text-mutedForeground hover:bg-surfaceMuted hover:text-foreground'
               }`}
             >
               {item.icon}
@@ -45,7 +47,7 @@ export function Tabs<T extends string = string>({
               {item.count !== undefined && (
                 <span
                   className={`font-mono tabular-nums text-[11px] px-1.5 py-0.5 rounded-full ${
-                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                    active ? 'bg-white/20 text-current' : 'bg-surfaceMuted text-mutedForeground'
                   }`}
                 >
                   {item.count}
@@ -62,7 +64,7 @@ export function Tabs<T extends string = string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex items-center bg-slate-100 border border-slate-200 rounded-full p-1 gap-1 max-w-full overflow-x-auto ${className}`}
+      className={`inline-flex items-center bg-surfaceMuted border border-border rounded-full p-1 gap-1 max-w-full overflow-x-auto ${className}`}
     >
       {items.map((item) => {
         const active = item.id === value;
@@ -73,8 +75,10 @@ export function Tabs<T extends string = string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.id)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-              active ? 'bg-primary text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+              active
+                ? 'bg-primary text-primary-ink shadow-sm'
+                : 'text-mutedForeground hover:text-foreground'
             }`}
           >
             {item.icon}
@@ -82,7 +86,7 @@ export function Tabs<T extends string = string>({
             {item.count !== undefined && (
               <span
                 className={`font-mono tabular-nums text-[11px] px-1.5 py-0.5 rounded-full ${
-                  active ? 'bg-white/20 text-white' : 'bg-white text-slate-600'
+                  active ? 'bg-white/20 text-current' : 'bg-surface text-mutedForeground'
                 }`}
               >
                 {item.count}

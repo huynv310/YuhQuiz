@@ -26,12 +26,12 @@ interface TeacherDashboardProps {
 const StatsPlaceholder: React.FC = () => (
   <div className="max-w-2xl mx-auto px-4 py-12">
     <Card padding="lg" className="text-center space-y-4">
-      <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center mx-auto">
+      <div className="w-12 h-12 rounded-2xl bg-surfaceMuted text-mutedForeground flex items-center justify-center mx-auto">
         <BarChart3 className="w-6 h-6" />
       </div>
       <Badge tone="neutral">Đang hoàn thiện</Badge>
-      <h2 className="font-heading text-xl font-bold text-slate-900">Thống kê tổng quan liên lớp</h2>
-      <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+      <h2 className="font-heading text-xl font-bold text-foreground">Thống kê tổng quan liên lớp</h2>
+      <p className="text-sm text-mutedForeground max-w-md mx-auto leading-relaxed">
         Báo cáo tổng hợp đa kỳ thi đang được phát triển. Hiện tại bạn có thể xem phổ điểm và phân tích từng câu hỏi (Pᵢ) ngay trong từng đề ở mục Quản lý đề thi.
       </p>
       <div className="pt-2 flex justify-center">
@@ -114,7 +114,7 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = (props) => {
         rank ? (
           <Link
             to="/teacher/leaderboard"
-            className="w-full h-[54px] px-[21px] border-b border-slate-100 flex items-center gap-2.5 hover:bg-slate-50 transition-colors whitespace-nowrap overflow-hidden shrink-0"
+            className="w-full h-[54px] px-[21px] border-b border-border/70 flex items-center gap-2.5 hover:bg-surfaceMuted transition-colors whitespace-nowrap overflow-hidden shrink-0"
             title={
               collapsed
                 ? `Danh hiệu: ${rank.rank_tier} (${rank.exams_count ?? 0} đề đóng góp)`
@@ -124,8 +124,8 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = (props) => {
             <RankBadge tier={rank.rank_tier} size={26} showLabel={false} />
             {!collapsed && (
               <div className="min-w-0 text-left">
-                <p className="text-xs font-semibold text-slate-800 truncate">{rank.rank_tier}</p>
-                <p className="text-[11px] text-slate-500 tabular-nums">
+                <p className="text-xs font-semibold text-foreground truncate">{rank.rank_tier}</p>
+                <p className="text-[11px] text-mutedForeground tabular-nums">
                   {rank.exams_count ?? 0} đề đã đóng góp
                 </p>
               </div>

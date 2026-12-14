@@ -46,7 +46,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       title={title}
       icon={
         tone === 'danger' ? (
-          <AlertTriangle className="w-5 h-5 text-rose-600" />
+          <AlertTriangle className="w-5 h-5 text-destructive" />
         ) : undefined
       }
       footer={
@@ -65,7 +65,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         </>
       }
     >
-      <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
+      <div className="space-y-3 text-sm text-mutedForeground leading-relaxed">
         <div>{description}</div>
         {requireTypedText && (
           <Input

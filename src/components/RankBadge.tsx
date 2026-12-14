@@ -24,7 +24,7 @@ const LEVEL_COLORS = [
   { base: '#C2703D', dark: '#9A5327', glyph: '#FDE9D9' }, // 1 Đồng
   { base: '#B6C2CE', dark: '#8A99A6', glyph: '#FFFFFF' }, // 2 Bạc
   { base: '#EAB308', dark: '#B45309', glyph: '#FFFBEB' }, // 3 Vàng
-  { base: '#2563EB', dark: '#1D4ED8', glyph: '#DBEAFE' }, // 4 Ngọc lam (màu brand)
+  { base: '#2AC8BB', dark: '#004646', glyph: '#E6F5F2' }, // 4 Ngọc lam (Teal/Mint)
   { base: '#7C3AED', dark: '#5B21B6', glyph: '#FDE68A' }, // 5 Huyền thoại — tím-vàng
 ];
 
@@ -32,9 +32,9 @@ export function rankLevel(tier: string | null | undefined): number {
   return TIER_LEVEL[tier || ''] ?? 0;
 }
 
-/** Màu chủ đạo của 1 bậc rank — dùng để tô điểm chữ/viền ở bảng xếp hạng. */
+/** Màu chủ đạo của 1 bậc rank (tự động thích ứng Sáng/Tối qua CSS variable). */
 export function rankColor(tier: string | null | undefined): string {
-  return LEVEL_COLORS[rankLevel(tier)].dark;
+  return `var(--yq-rank-${rankLevel(tier)})`;
 }
 
 interface RankIconProps {

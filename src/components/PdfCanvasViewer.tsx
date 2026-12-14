@@ -54,11 +54,8 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
 
     updateWidth();
 
-    const ro = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect?.width;
-      if (w && w > 0) {
-        setContainerWidth(Math.floor(w));
-      }
+    const ro = new ResizeObserver(() => {
+      updateWidth();
     });
 
     ro.observe(el);
@@ -68,7 +65,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
       ro.disconnect();
       window.removeEventListener('resize', updateWidth);
     };
-  }, []);
+  }, [loading]);
 
   // Pinch-to-zoom touch gesture state (50% to 150%)
   const touchStartDistRef = useRef<number | null>(null);
@@ -214,7 +211,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
       <div className="flex-1 flex flex-col items-center justify-center bg-[#525659] text-white p-6 space-y-3">
         <RefreshCw className="w-8 h-8 animate-spin text-emerald-400" />
         <p className="text-sm font-semibold tracking-wide">Đang tải và giải mã đề thi ({progress}%)...</p>
-        <div className="w-48 h-1.5 bg-gray-700 rounded-full overflow-hidden">
+        <div className="w-48 h-1.5 bg-white/20 rounded-full overflow-hidden">
           <div
             className="h-full bg-emerald-400 transition-all duration-300"
             style={{ width: `${progress}%` }}
@@ -231,7 +228,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
         <p className="text-sm font-medium text-rose-200 max-w-sm">{error}</p>
         <button
           onClick={() => window.location.reload()}
-          className="px-4 py-2 bg-white text-gray-900 rounded-lg text-xs font-bold hover:bg-gray-100 transition-all shadow"
+          className="px-4 py-2 bg-surface text-foreground rounded-lg text-xs font-bold hover:bg-surfaceMuted transition-all shadow"
         >
           Tải lại trang
         </button>
@@ -239,9 +236,9 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     );
   }
 
-  // Padding dynamically matches device screen width
-  const padding = containerWidth < 640 ? 12 : 24;
-  const availableWidth = Math.max(260, containerWidth - padding);
+  // Padding dynamically matches p-2 (16px) / sm:p-4 (32px) + subtle breathing margin
+  const padding = containerWidth < 640 ? 20 : 36;
+  const availableWidth = Math.max(240, containerWidth - padding);
 
   return (
     <div
@@ -398,14 +395,14 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative bg-white rounded-lg shadow-md transition-shadow overflow-hidden flex items-center justify-center mx-auto"
+      className="relative bg-[#FFFCF8] rounded-lg shadow-md transition-shadow overflow-hidden flex items-center justify-center mx-auto"
       style={{
         width: `${displayWidth}px`,
         minHeight: `${displayHeight}px`,
       }}
     >
       {/* Page number badge */}
-      <div className="absolute top-2 left-2 z-10 bg-slate-900/70 text-white text-[10px] font-mono px-2 py-0.5 rounded-full pointer-events-none">
+      <div className="absolute top-2 left-2 z-10 bg-[#092F35]/85 text-white text-[10px] font-mono px-2 py-0.5 rounded-full pointer-events-none">
         Trang {meta.pageNumber}
       </div>
 
@@ -417,7 +414,7 @@ const PdfPageCanvas: React.FC<PdfPageCanvasProps> = ({
         />
       ) : (
         <div
-          className="w-full flex items-center justify-center bg-gray-100 text-gray-400 text-xs font-medium"
+          className="w-full flex items-center justify-center bg-surfaceMuted text-mutedForeground/80 text-xs font-medium"
           style={{ height: `${displayHeight}px` }}
         >
           Trang {meta.pageNumber}

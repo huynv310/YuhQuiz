@@ -87,14 +87,14 @@ export const PracticeView: React.FC = () => {
   return (
     <div ref={rootRef} className="max-w-3xl mx-auto px-4 py-6 space-y-5">
       <div data-reveal className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-2xl bg-primary text-white grid place-items-center"><Dumbbell className="w-6 h-6" /></div>
+        <div className="w-11 h-11 rounded-2xl bg-primary text-primary-ink grid place-items-center"><Dumbbell className="w-6 h-6" /></div>
         <div>
-          <h1 className="text-xl font-extrabold text-slate-900">Luyện tập</h1>
-          <p className="text-sm text-slate-500">Làm tự do các câu trong kho bài tập của giáo viên, bấm “Kiểm tra” để xem đáp án.</p>
+          <h1 className="text-xl font-extrabold text-foreground">Luyện tập</h1>
+          <p className="text-sm text-mutedForeground">Làm tự do các câu trong kho bài tập của giáo viên, bấm “Kiểm tra” để xem đáp án.</p>
         </div>
       </div>
 
-      <div data-reveal className="bg-white rounded-3xl border border-slate-200 shadow-card p-4 sm:p-5 space-y-3">
+      <div data-reveal className="bg-surface rounded-3xl border border-border shadow-card p-4 sm:p-5 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <select className="field" value={subject} onChange={e => setSubject(e.target.value)} aria-label="Môn">
             <option value="">Mọi môn</option>
@@ -125,14 +125,14 @@ export const PracticeView: React.FC = () => {
         </div>
       </div>
 
-      {error && <div role="alert" className="card p-3 text-sm text-rose-600">{error}</div>}
+      {error && <div role="alert" className="card p-3 text-sm text-rose-600 dark:text-rose-400">{error}</div>}
 
       {qs && (
         <>
           {keys && (
             <div className="card p-4 text-center">
               <div className="text-3xl font-extrabold text-primary">{correctCount}/{qs.length}</div>
-              <div className="text-sm text-slate-500">câu đúng</div>
+              <div className="text-sm text-mutedForeground">câu đúng</div>
             </div>
           )}
           <ol className="space-y-4">
@@ -144,36 +144,36 @@ export const PracticeView: React.FC = () => {
               return (
                 <li key={q.id} className="card p-4 space-y-3">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-extrabold text-sm text-slate-800">Câu {i + 1}</span>
+                    <span className="font-extrabold text-sm text-foreground">Câu {i + 1}</span>
                     <span className="chip chip-muted">{q.subject} · Khối {q.grade}</span>
                     <span className="chip chip-muted">{DIFFICULTY_LABELS[q.difficulty] || `Mức ${q.difficulty}`}</span>
                     {(q.topic_tags || []).map(t => <span key={t} className="chip chip-primary">#{t}</span>)}
                     {k && (
                       q.part === 2 ? (
                         p2SubCount === 4 ? (
-                          <span className="ml-auto inline-flex items-center gap-1 text-emerald-600 font-bold"><CheckCircle2 className="w-4 h-4" /> Đúng 4/4 ý (+1.0đ)</span>
+                          <span className="ml-auto inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold"><CheckCircle2 className="w-4 h-4" /> Đúng 4/4 ý (+1.0đ)</span>
                         ) : p2SubCount > 0 ? (
-                          <span className="ml-auto inline-flex items-center gap-1 text-amber-600 font-bold"><CheckCircle2 className="w-4 h-4" /> Đúng {p2SubCount}/4 ý (+{computePart2SubScore(p2SubCount)}đ)</span>
+                          <span className="ml-auto inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold"><CheckCircle2 className="w-4 h-4" /> Đúng {p2SubCount}/4 ý (+{computePart2SubScore(p2SubCount)}đ)</span>
                         ) : (
                           <span className="ml-auto inline-flex items-center gap-1 text-rose-500 font-bold"><XCircle className="w-4 h-4" /> Sai 0/4 ý (0đ)</span>
                         )
                       ) : (
                         ok === true ? (
-                          <span className="ml-auto inline-flex items-center gap-1 text-emerald-600 font-bold"><CheckCircle2 className="w-4 h-4" /> Đúng</span>
+                          <span className="ml-auto inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold"><CheckCircle2 className="w-4 h-4" /> Đúng</span>
                         ) : (
                           <span className="ml-auto inline-flex items-center gap-1 text-rose-500 font-bold"><XCircle className="w-4 h-4" /> Sai</span>
                         )
                       )
                     )}
                   </div>
-                  <img src={getQuestionImageUrl(q.content_image_url)} alt={`Đề câu ${i + 1}`} loading="lazy" className="w-full rounded-2xl border border-slate-200 bg-white" />
+                  <img src={getQuestionImageUrl(q.content_image_url)} alt={`Đề câu ${i + 1}`} loading="lazy" className="w-full rounded-2xl border border-border bg-surface" />
 
                   {q.part === 1 && (
                     <div className="flex gap-2">
                       {['A', 'B', 'C', 'D'].map(o => {
                         const picked = a === o, isKey = k && k.correct_key.toUpperCase() === o;
                         const cls = k ? (isKey ? 'bg-emerald-500 text-white border-emerald-500' : picked ? 'bg-rose-500 text-white border-rose-500' : 'opacity-40')
-                                      : picked ? 'bg-primary text-white border-primary' : 'bg-white hover:border-primary';
+                                      : picked ? 'bg-primary text-primary-ink border-primary' : 'bg-surface hover:border-primary';
                         return <button key={o} onClick={() => setAns(q.id, o)} className={`w-10 h-10 rounded-full border font-bold ${cls}`}>{o}</button>;
                       })}
                     </div>
@@ -190,7 +190,7 @@ export const PracticeView: React.FC = () => {
                             {[true, false].map(v => {
                               const picked = m[s] === v;
                               const cls = k ? (kk === v ? 'bg-emerald-500 text-white border-emerald-500' : picked ? 'bg-rose-500 text-white border-rose-500' : 'opacity-40')
-                                            : picked ? 'bg-primary text-white border-primary' : 'bg-white hover:border-primary';
+                                            : picked ? 'bg-primary text-primary-ink border-primary' : 'bg-surface hover:border-primary';
                               return <button key={String(v)} onClick={() => setAns(q.id, { ...m, [s]: v })} className={`px-3.5 py-1 rounded-full border text-xs font-bold transition-colors ${cls}`}>{v ? 'Đúng' : 'Sai'}</button>;
                             })}
                           </div>
@@ -212,11 +212,11 @@ export const PracticeView: React.FC = () => {
                         />
                         {k && <span className="chip chip-muted font-mono font-bold">ĐS: {k.correct_key}</span>}
                       </div>
-                      <span className="text-[10px] text-slate-400">Chuẩn phiếu tô THPTQG 2025 (tối đa 4 ký tự)</span>
+                      <span className="text-[10px] text-mutedForeground/80">Chuẩn phiếu tô tốt nghiệp THPT 2025 (tối đa 4 ký tự)</span>
                     </div>
                   )}
 
-                  {k && q.part !== 3 && ok === false && q.part === 1 && <p className="text-sm text-slate-600">Đáp án đúng: <b>{k.correct_key}</b></p>}
+                  {k && q.part !== 3 && ok === false && q.part === 1 && <p className="text-sm text-mutedForeground">Đáp án đúng: <b>{k.correct_key}</b></p>}
                   {k && <SolutionView solution={{ text: k.solution_text || '', files: k.solution_files }} defaultOpen />}
                 </li>
               );

@@ -14,8 +14,8 @@ export const ScoreDistributionChart: React.FC<ScoreDistributionChartProps> = ({ 
 
   if (validScores.length === 0) {
     return (
-      <div className="bg-gray-50 border border-dashed border-gray-200 rounded-2xl p-6 text-center text-gray-400 text-xs">
-        <BarChart3 className="w-8 h-8 mx-auto text-gray-300 mb-2" />
+      <div className="bg-surfaceMuted/60 border border-dashed border-border rounded-2xl p-6 text-center text-mutedForeground/80 text-xs">
+        <BarChart3 className="w-8 h-8 mx-auto text-mutedForeground/60 mb-2" />
         <p>Chưa có bài thi nào được chấm để vẽ phổ điểm.</p>
       </div>
     );
@@ -77,19 +77,19 @@ export const ScoreDistributionChart: React.FC<ScoreDistributionChartProps> = ({ 
   }
 
   return (
-    <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-card space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+    <div className="bg-surface border border-border rounded-3xl p-5 shadow-card space-y-4">
+      <div className="flex items-center justify-between pb-3 border-b border-border/70">
         <div className="flex items-center space-x-2">
-          <div className="w-8 h-8 rounded-2xl bg-blue-50 text-primary flex items-center justify-center">
+          <div className="w-8 h-8 rounded-2xl bg-primary-light text-primary flex items-center justify-center">
             <BarChart3 className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-heading font-bold text-sm text-slate-900">Phổ điểm &amp; đường cong phân phối chuẩn</h3>
+            <h3 className="font-heading font-bold text-sm text-foreground">Phổ điểm &amp; đường cong phân phối chuẩn</h3>
           </div>
         </div>
 
         <div className="flex items-center space-x-2 text-xs font-semibold">
-          <span className="bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full border border-blue-200 tabular-nums">
+          <span className="bg-primary-light text-primary px-2.5 py-0.5 rounded-full border border-accent/35 tabular-nums">
             Sĩ số: {validScores.length} bài thi
           </span>
         </div>
@@ -97,24 +97,24 @@ export const ScoreDistributionChart: React.FC<ScoreDistributionChartProps> = ({ 
 
       {/* THẺ CHỈ SỐ THỐNG KÊ */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-        <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
-          <span className="text-[11px] text-slate-500 block font-medium">Điểm trung bình</span>
+        <div className="bg-surfaceMuted/60 p-3 rounded-2xl border border-border text-center">
+          <span className="text-[11px] text-mutedForeground block font-medium">Điểm trung bình</span>
           <span className="text-base font-bold font-mono tabular-nums text-primary">{mean}</span>
         </div>
 
-        <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
-          <span className="text-[11px] text-slate-500 block font-medium">Điểm trung vị</span>
-          <span className="text-base font-bold font-mono tabular-nums text-slate-900">{median}</span>
+        <div className="bg-surfaceMuted/60 p-3 rounded-2xl border border-border text-center">
+          <span className="text-[11px] text-mutedForeground block font-medium">Điểm trung vị</span>
+          <span className="text-base font-bold font-mono tabular-nums text-foreground">{median}</span>
         </div>
 
-        <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
-          <span className="text-[11px] text-slate-500 block font-medium">Cao nhất / Thấp nhất</span>
-          <span className="text-base font-bold font-mono tabular-nums text-slate-900">{maxScore} / {minScore}</span>
+        <div className="bg-surfaceMuted/60 p-3 rounded-2xl border border-border text-center">
+          <span className="text-[11px] text-mutedForeground block font-medium">Cao nhất / Thấp nhất</span>
+          <span className="text-base font-bold font-mono tabular-nums text-foreground">{maxScore} / {minScore}</span>
         </div>
 
-        <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
-          <span className="text-[11px] text-slate-500 block font-medium">Độ lệch chuẩn (σ)</span>
-          <span className="text-base font-bold font-mono tabular-nums text-slate-900">{stdDev}</span>
+        <div className="bg-surfaceMuted/60 p-3 rounded-2xl border border-border text-center">
+          <span className="text-[11px] text-mutedForeground block font-medium">Độ lệch chuẩn (σ)</span>
+          <span className="text-base font-bold font-mono tabular-nums text-foreground">{stdDev}</span>
         </div>
       </div>
 
@@ -122,7 +122,7 @@ export const ScoreDistributionChart: React.FC<ScoreDistributionChartProps> = ({ 
       <div className="w-full overflow-x-auto">
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full max-w-xl mx-auto block h-44">
           {/* Trục hoành */}
-          <line x1={paddingX} y1={height - paddingY} x2={width - paddingX} y2={height - paddingY} stroke="#E5E7EB" strokeWidth="1.5" />
+          <line x1={paddingX} y1={height - paddingY} x2={width - paddingX} y2={height - paddingY} stroke="var(--yq-border)" strokeWidth="1.5" />
 
           {/* Các cột điểm */}
           {bins.map((count, i) => {
@@ -139,8 +139,8 @@ export const ScoreDistributionChart: React.FC<ScoreDistributionChartProps> = ({ 
                   width={w}
                   height={barHeight}
                   rx="4"
-                  fill="#2563EB"
-                  className="transition-all hover:fill-[#1D4ED8] cursor-pointer opacity-90"
+                  fill="#2AC8BB"
+                  className="transition-all hover:fill-[#4CC8BB] cursor-pointer opacity-90"
                 />
                 {/* Số lượng bài thi trên đầu cột */}
                 {count > 0 && (
@@ -149,7 +149,7 @@ export const ScoreDistributionChart: React.FC<ScoreDistributionChartProps> = ({ 
                     y={y - 4}
                     textAnchor="middle"
                     fontSize="9"
-                    fill="#374151"
+                    fill="var(--yq-text-primary)"
                     fontWeight="bold"
                   >
                     {count}
@@ -161,7 +161,7 @@ export const ScoreDistributionChart: React.FC<ScoreDistributionChartProps> = ({ 
                   y={height - paddingY + 14}
                   textAnchor="middle"
                   fontSize="8.5"
-                  fill="#6B7280"
+                  fill="var(--yq-text-secondary)"
                   fontWeight="bold"
                 >
                   {i}-{i + 1}
@@ -173,7 +173,7 @@ export const ScoreDistributionChart: React.FC<ScoreDistributionChartProps> = ({ 
           {/* Đường cong hình chuông Gauss (Bell curve overlay) */}
           <polyline
             fill="none"
-            stroke="#8B5CF6"
+            stroke="#F6AD29"
             strokeWidth="2"
             strokeDasharray="4 2"
             points={bellPoints.join(' ')}
@@ -181,20 +181,20 @@ export const ScoreDistributionChart: React.FC<ScoreDistributionChartProps> = ({ 
         </svg>
       </div>
 
-      <div className="flex items-center justify-between text-[11px] text-gray-500 pt-2 border-t border-gray-100">
+      <div className="flex items-center justify-between text-[11px] text-mutedForeground pt-2 border-t border-border/70">
         <div className="flex items-center space-x-3">
           <span className="flex items-center space-x-1">
-            <span className="w-2.5 h-2.5 rounded bg-primary inline-block" />
+            <span className="w-2.5 h-2.5 rounded bg-[#2AC8BB] inline-block" />
             <span>Phổ điểm thực tế</span>
           </span>
           <span className="flex items-center space-x-1">
-            <span className="w-3 border-t-2 border-dashed border-purple-500 inline-block" />
+            <span className="w-3 border-t-2 border-dashed border-[#F6AD29] inline-block" />
             <span>Đường cong chuẩn Gauss</span>
           </span>
         </div>
 
         <div>
-          <span>Đạt (≥5đ): <b className="text-emerald-700">{((passedCount / validScores.length) * 100).toFixed(0)}%</b></span>
+          <span>Đạt (≥5đ): <b className="text-emerald-700 dark:text-emerald-300">{((passedCount / validScores.length) * 100).toFixed(0)}%</b></span>
           <span className="mx-2">•</span>
           <span>Giỏi (≥8đ): <b className="text-primary">{((excellentCount / validScores.length) * 100).toFixed(0)}%</b></span>
         </div>

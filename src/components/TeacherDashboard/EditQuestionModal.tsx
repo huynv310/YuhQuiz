@@ -86,8 +86,8 @@ export const EditQuestionModal: React.FC<Props> = ({ question: q, userId, tagHin
       }
     >
       <div className="space-y-3 text-sm">
-        <img src={getQuestionImageUrl(q.content_image_url)} alt="" className="w-full max-h-56 object-contain rounded-2xl border border-slate-200 bg-white" />
-        <p className="text-xs text-slate-500">Ảnh đề không đổi được (hãy xóa và cắt lại nếu cần). Đề đã tạo từ câu này giữ nguyên đáp án cũ.</p>
+        <img src={getQuestionImageUrl(q.content_image_url)} alt="" className="w-full max-h-56 object-contain rounded-2xl border border-border bg-surface" />
+        <p className="text-xs text-mutedForeground">Ảnh đề không đổi được (hãy xóa và cắt lại nếu cần). Đề đã tạo từ câu này giữ nguyên đáp án cũ.</p>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           <label>Môn
@@ -123,7 +123,7 @@ export const EditQuestionModal: React.FC<Props> = ({ question: q, userId, tagHin
           <div className="mt-1">
             {part === 1 && (
               <div className="flex gap-2">{['A', 'B', 'C', 'D'].map(o =>
-                <button type="button" key={o} onClick={() => setKey(o)} className={`w-10 h-10 rounded-full border font-bold ${key.toUpperCase() === o ? 'bg-primary text-white border-primary' : 'bg-white/70'}`}>{o}</button>)}</div>
+                <button type="button" key={o} onClick={() => setKey(o)} className={`w-10 h-10 rounded-full border font-bold ${key.toUpperCase() === o ? 'bg-primary text-primary-ink border-primary' : 'bg-[var(--yq-surface-glass)]'}`}>{o}</button>)}</div>
             )}
             {part === 2 && (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">{['a', 'b', 'c', 'd'].map((s, i) => (
@@ -157,7 +157,7 @@ export const EditQuestionModal: React.FC<Props> = ({ question: q, userId, tagHin
           <input type="checkbox" checked={practice} onChange={e => setPractice(e.target.checked)} /> Cho phép học sinh luyện tập câu này
         </label>
 
-        {error && <div role="alert" className="text-rose-600 text-xs font-medium bg-rose-50 border border-rose-200 rounded-2xl px-3.5 py-2">{error}</div>}
+        {error && <div role="alert" className="text-rose-600 dark:text-rose-400 text-xs font-medium bg-rose-500/12 border border-rose-500/35 rounded-2xl px-3.5 py-2">{error}</div>}
       </div>
     </Dialog>
   );

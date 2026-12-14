@@ -5,6 +5,7 @@ import { bootSession, signOutEverywhere } from './lib/session';
 import { readPendingExam, clearPendingExam, PENDING_EXAM_KEY } from './lib/examId';
 import LandingPage from './pages/LandingPage';
 import { LogoMark } from './components/Logo';
+import { AmbientBackground } from './components/AmbientBackground';
 import { ConsentProvider, useConsent } from './components/ConsentProvider';
 import { ConsentBanner } from './components/ConsentBanner';
 import { ConsentPreferenceModal } from './components/ConsentPreferenceModal';
@@ -113,6 +114,7 @@ export default function App() {
 
   return (
     <ConsentProvider onCoreDeclined={handleCoreDeclined}>
+      <AmbientBackground />
       <AppContent resetSignal={resetSignal} />
       <ConsentBanner />
       <ConsentPreferenceModal />

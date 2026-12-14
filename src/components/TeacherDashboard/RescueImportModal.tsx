@@ -152,10 +152,10 @@ export const RescueImportModal: React.FC<Props> = ({ exam, onClose, onDone }) =>
       }
     >
       <div className="space-y-4">
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-mutedForeground">
           Chọn các file <b>.yuhquiz</b> học sinh gửi khi mất mạng. Hệ thống chấm lại bằng đáp án trên máy chủ; chỉ nhập được cho thí sinh đã thật sự bắt đầu làm đề này.
         </p>
-        <label className="inline-flex items-center gap-2 px-4 py-2 border border-slate-200 bg-white hover:bg-slate-50 rounded-full cursor-pointer text-sm font-semibold text-slate-700 transition-colors">
+        <label className="inline-flex items-center gap-2 px-4 py-2 border border-border bg-surface hover:bg-surfaceMuted rounded-full cursor-pointer text-sm font-semibold text-mutedForeground transition-colors">
           <Upload className="w-4 h-4 text-primary" /> Chọn file…
           <input
             type="file"
@@ -172,7 +172,7 @@ export const RescueImportModal: React.FC<Props> = ({ exam, onClose, onDone }) =>
             onChange={e => { setLookupCode(e.target.value); setLookupError(''); }}
             onKeyDown={e => e.key === 'Enter' && lookupByCode()}
             placeholder="Không thấy học sinh? Nhập mã số HS (VD: HS3F7K2A)…"
-            className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2 text-sm focus:outline-none focus:border-primary focus:bg-white"
+            className="flex-1 bg-surfaceMuted/60 border border-border rounded-2xl px-3.5 py-2 text-sm focus:outline-none focus:border-primary focus:bg-surface"
           />
           <Button
             variant="secondary"
@@ -184,13 +184,13 @@ export const RescueImportModal: React.FC<Props> = ({ exam, onClose, onDone }) =>
             {lookupBusy ? 'Đang tìm…' : 'Tìm'}
           </Button>
         </div>
-        {lookupError && <p className="text-xs text-rose-600">{lookupError}</p>}
+        {lookupError && <p className="text-xs text-rose-600 dark:text-rose-400">{lookupError}</p>}
 
         {rows.length > 0 && (
-          <div className="rounded-2xl border border-slate-200 overflow-x-auto">
+          <div className="rounded-2xl border border-border overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-slate-500 bg-slate-50 border-b border-slate-200">
+                <tr className="text-left text-mutedForeground bg-surfaceMuted/60 border-b border-border">
                   <th className="py-2 px-3 font-semibold">File</th>
                   <th className="py-2 px-3 font-semibold">Học sinh</th>
                   <th className="py-2 px-3 font-semibold">Kết quả</th>
@@ -198,24 +198,24 @@ export const RescueImportModal: React.FC<Props> = ({ exam, onClose, onDone }) =>
               </thead>
               <tbody>
                 {rows.map((r, i) => (
-                  <tr key={i} className="border-t border-slate-100">
+                  <tr key={i} className="border-t border-border/70">
                     <td className="py-2.5 px-3 break-all">
-                      <span className="font-medium text-slate-800">{r.fileName}</span>
-                      <div className="text-xs text-slate-400">{r.studentNameInFile}</div>
+                      <span className="font-medium text-foreground">{r.fileName}</span>
+                      <div className="text-xs text-mutedForeground/80">{r.studentNameInFile}</div>
                     </td>
                     <td className="px-3">
-                      {r.error ? <span className="text-rose-600 text-xs">{r.error}</span> : (
+                      {r.error ? <span className="text-rose-600 dark:text-rose-400 text-xs">{r.error}</span> : (
                         <select
                           value={r.studentId}
                           onChange={e => setStudent(i, e.target.value)}
-                          className="border border-slate-200 rounded-2xl px-2.5 py-1.5 max-w-[220px] text-xs bg-white"
+                          className="border border-border rounded-2xl px-2.5 py-1.5 max-w-[220px] text-xs bg-surface"
                         >
                           <option value="">— chọn học sinh —</option>
                           {students.map(s => <option key={s.id + s.className} value={s.id}>{s.name} ({s.className})</option>)}
                         </select>
                       )}
                     </td>
-                    <td className={`px-3 text-xs ${r.result?.startsWith('✓') ? 'text-emerald-600 font-semibold' : r.fraud ? 'text-amber-600 font-bold' : 'text-rose-600'}`}>
+                    <td className={`px-3 text-xs ${r.result?.startsWith('✓') ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : r.fraud ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-rose-600 dark:text-rose-400'}`}>
                       {r.result}
                     </td>
                   </tr>

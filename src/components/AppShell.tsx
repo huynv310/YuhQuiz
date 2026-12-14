@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { LogoMark } from './Logo';
+import { ThemeSwitcher } from './ThemeSwitcher';
 import { useConsent } from './ConsentProvider';
 
 export interface AppNavItem {
@@ -86,7 +87,11 @@ export const AppShell: React.FC<AppShellProps> = ({
     setHovered(false);
     setFocusInside(false);
     setSelectPinned(false);
-    if (sidebarRef.current && document.activeElement instanceof HTMLElement && sidebarRef.current.contains(document.activeElement)) {
+    if (
+      sidebarRef.current &&
+      document.activeElement instanceof HTMLElement &&
+      sidebarRef.current.contains(document.activeElement)
+    ) {
       document.activeElement.blur();
     }
   }, [location.pathname]);
@@ -129,24 +134,25 @@ export const AppShell: React.FC<AppShellProps> = ({
   return (
     <div className="flex flex-col md:flex-row h-screen overflow-hidden bg-background text-foreground font-sans">
       {/* ── MOBILE HEADER (< 768px) ── */}
-      <header className="md:hidden h-14 bg-white border-b border-slate-200 px-3.5 flex items-center justify-between gap-2 z-30 shrink-0">
+      <header className="md:hidden h-14 glass-bar px-3.5 flex items-center justify-between gap-2 z-30 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onBrandClick}
-            className="flex items-center gap-2 min-w-0"
+            className="flex items-center gap-2 shrink-0"
             aria-label="Về trang chủ"
           >
             <LogoMark className="w-7 h-7 shrink-0" />
-            <span className="font-heading font-bold text-base tracking-tight text-slate-900 truncate">
+            <span className="font-heading font-bold text-base tracking-[-0.02em] text-foreground whitespace-nowrap">
               {brandTitle}
+              <span className="text-coral">.</span>
             </span>
           </button>
           <span
-            className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${
+            className={`hidden min-[430px]:inline-flex text-[11px] font-semibold px-2.5 py-0.5 rounded-full border shrink-0 whitespace-nowrap ${
               roleMode === 'teacher'
-                ? 'bg-blue-50 text-blue-700 border-blue-200'
-                : 'bg-slate-100 text-slate-700 border-slate-200'
+                ? 'bg-primary-light text-primary border-border'
+                : 'bg-surfaceMuted text-mutedForeground border-border'
             }`}
           >
             {roleLabel}
@@ -155,12 +161,12 @@ export const AppShell: React.FC<AppShellProps> = ({
 
         <div className="flex items-center gap-1.5 shrink-0">
           {schoolOptions.length > 0 && (
-            <div className="max-w-[145px]">
+            <div className="max-w-[112px] min-[430px]:max-w-[132px]">
               <select
                 aria-label="Chọn không gian trường"
                 value={selectedSchool}
                 onChange={(e) => onSelectSchool(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-full px-2.5 py-1 text-[11px] font-medium text-slate-700 truncate focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full bg-surface border border-border rounded-full px-2.5 py-1 text-[11px] font-medium text-foreground truncate focus:outline-none focus:ring-2 focus:ring-accent"
               >
                 <option value="all">Tất cả trường</option>
                 {schoolOptions.map((s) => (
@@ -172,13 +178,15 @@ export const AppShell: React.FC<AppShellProps> = ({
             </div>
           )}
 
+          <ThemeSwitcher variant="icon" className="w-9 h-9" />
+
           {onSwitchRole && (
             <button
               type="button"
               onClick={onSwitchRole}
               aria-label={switchRoleLabel || 'Chuyển vai trò'}
               title={switchRoleLabel || 'Chuyển vai trò'}
-              className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors"
+              className="p-2 rounded-full text-mutedForeground hover:bg-surfaceMuted hover:text-foreground transition-colors"
             >
               <ArrowLeftRight className="w-4 h-4" />
             </button>
@@ -186,8 +194,8 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
       </header>
 
-      {/* ── DESKTOP SIDEBAR (Auto-collapse rail + hover-expand overlay, zero layout shift) ── */}
-      <div className="hidden md:block relative w-[68px] shrink-0 z-30">
+      {/* ── DESKTOP SIDEBAR (Auto-collapse rail + hover-expand frosted overlay, zero layout shift) ── */}
+      <div className="hidden md:block relative w-[72px] shrink-0 z-30">
         <aside
           ref={sidebarRef}
           onMouseEnter={handleSidebarMouseEnter}
@@ -195,12 +203,13 @@ export const AppShell: React.FC<AppShellProps> = ({
           onFocus={handleSidebarFocus}
           onBlur={handleSidebarBlur}
           aria-label="Thanh điều hướng bên"
-          className={`absolute inset-y-0 left-0 flex flex-col bg-white border-r border-slate-200 transition-[width,box-shadow] duration-200 ease-out overflow-hidden ${
-            expanded ? 'w-64 shadow-modal' : 'w-[68px]'
+          className={`absolute inset-y-0 left-0 flex flex-col bg-[var(--yq-bar-glass)] backdrop-blur-xl border-r border-border transition-[width,box-shadow] duration-200 ease-out overflow-hidden ${
+            expanded ? 'w-68 shadow-modal' : 'w-[72px]'
           }`}
+          style={{ width: expanded ? '17rem' : '72px' }}
         >
-          {/* Brand (icon anchored at same X offset in both states) */}
-          <div className="h-16 flex items-center px-[18px] border-b border-slate-100 shrink-0">
+          {/* Brand */}
+          <div className="h-16 flex items-center px-[20px] border-b border-border/70 shrink-0">
             <button
               type="button"
               onClick={onBrandClick}
@@ -213,10 +222,11 @@ export const AppShell: React.FC<AppShellProps> = ({
                   expanded ? 'opacity-100' : 'opacity-0 pointer-events-none w-0'
                 }`}
               >
-                <span className="font-heading font-bold text-base text-slate-900 block truncate">
+                <span className="font-heading font-bold text-base tracking-[-0.02em] text-foreground block truncate">
                   {brandTitle}
+                  <span className="text-coral">.</span>
                 </span>
-                <span className="text-[11px] text-slate-500 font-medium block truncate">
+                <span className="text-[11px] text-mutedForeground font-medium block truncate">
                   {roleLabel}
                   {userCode ? ` · ${userCode}` : ''}
                 </span>
@@ -224,23 +234,23 @@ export const AppShell: React.FC<AppShellProps> = ({
             </button>
           </div>
 
-          {/* School / Context Switcher (constant height so nav items never jump vertically) */}
-          <div className="h-[68px] px-2.5 border-b border-slate-100 shrink-0 flex items-center">
+          {/* School / Context Switcher */}
+          <div className="h-[72px] px-3 border-b border-border/70 shrink-0 flex items-center">
             {collapsed ? (
               <div
                 title={`Không gian: ${selectedSchoolLabel}`}
                 aria-label={`Không gian trường: ${selectedSchoolLabel}`}
-                className="w-full h-10 flex items-center justify-center rounded-full bg-slate-50 border border-slate-200 text-slate-600"
+                className="w-full h-10 flex items-center justify-center rounded-full bg-surfaceMuted border border-border text-mutedForeground"
               >
                 <Building2 className="w-4 h-4 shrink-0" />
               </div>
             ) : (
               <div className="space-y-1 w-full">
-                <span className="block px-1 text-[11px] font-medium text-slate-500 whitespace-nowrap">
+                <span className="block px-1 text-[11px] font-medium text-mutedForeground whitespace-nowrap">
                   Không gian trường
                 </span>
                 <div className="relative">
-                  <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Building2 className="w-4 h-4 text-mutedForeground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <select
                     aria-label="Chọn không gian trường"
                     value={selectedSchool}
@@ -251,7 +261,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       onSelectSchool(e.target.value);
                       setSelectPinned(false);
                     }}
-                    className="w-full bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-full pl-9 pr-3 py-1.5 text-xs font-semibold text-slate-800 truncate focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full bg-surface hover:bg-surfaceMuted border border-border rounded-full pl-9 pr-3 py-1.5 text-xs font-semibold text-foreground truncate focus:outline-none focus:ring-2 focus:ring-accent"
                   >
                     <option value="all">Tất cả không gian</option>
                     {schoolOptions.map((s) => (
@@ -267,7 +277,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           {sidebarExtra?.(collapsed)}
 
-          {/* Navigation Items (icons anchored at left padding 15px inside 48px track) */}
+          {/* Navigation Items */}
           <nav aria-label="Điều hướng chính" className="flex-1 py-3 px-2.5 space-y-1 overflow-y-auto overflow-x-hidden">
             {navItems.map(({ to, label, icon: Icon, badge }) => (
               <NavLink
@@ -280,17 +290,17 @@ export const AppShell: React.FC<AppShellProps> = ({
                   setFocusInside(false);
                 }}
                 className={({ isActive }) =>
-                  `w-full flex items-center gap-2.5 rounded-2xl py-2.5 px-[14px] transition-colors text-sm whitespace-nowrap ${
+                  `w-full flex items-center gap-2.5 rounded-2xl py-2.5 px-[16px] transition-colors text-sm whitespace-nowrap border ${
                     isActive
-                      ? 'bg-blue-50 text-blue-700 font-semibold border border-blue-100'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium border border-transparent'
+                      ? 'bg-primary-light text-primary font-semibold border-accent/35'
+                      : 'text-mutedForeground hover:bg-surfaceMuted hover:text-foreground font-medium border-transparent'
                   }`
                 }
               >
                 <Icon className="w-[18px] h-[18px] shrink-0" />
                 {expanded && <span className="truncate flex-1">{label}</span>}
                 {expanded && badge && (
-                  <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">
+                  <span className="text-[10px] font-semibold tabular-nums text-mutedForeground bg-surfaceMuted border border-border px-2 py-0.5 rounded-full shrink-0">
                     {badge}
                   </span>
                 )}
@@ -298,13 +308,21 @@ export const AppShell: React.FC<AppShellProps> = ({
             ))}
           </nav>
 
-          {/* Footer Actions */}
-          <div className="p-2.5 border-t border-slate-100 space-y-1 shrink-0">
+          {/* Footer Actions + Theme Switcher */}
+          <div className="p-2.5 border-t border-border/70 space-y-1.5 shrink-0">
+            <div className="py-1 flex items-center justify-center">
+              {expanded ? (
+                <ThemeSwitcher variant="segmented" compact className="w-full justify-center" />
+              ) : (
+                <ThemeSwitcher variant="icon" />
+              )}
+            </div>
+
             <button
               type="button"
               onClick={() => openPreferences()}
               title={collapsed ? 'Cài đặt Cookie & Quyền riêng tư' : undefined}
-              className="w-full flex items-center gap-2.5 rounded-2xl py-2 px-[14px] text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium transition-colors whitespace-nowrap"
+              className="w-full flex items-center gap-2.5 rounded-2xl py-2 px-[16px] text-sm text-mutedForeground hover:bg-surfaceMuted hover:text-foreground font-medium transition-colors whitespace-nowrap"
             >
               <SlidersHorizontal className="w-[18px] h-[18px] shrink-0" />
               {expanded && <span className="truncate">Quyền riêng tư &amp; Cookie</span>}
@@ -314,7 +332,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 type="button"
                 onClick={onSwitchRole}
                 title={collapsed ? switchRoleLabel || 'Chuyển vai trò' : undefined}
-                className="w-full flex items-center gap-2.5 rounded-2xl py-2 px-[14px] text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium transition-colors whitespace-nowrap"
+                className="w-full flex items-center gap-2.5 rounded-2xl py-2 px-[16px] text-sm text-mutedForeground hover:bg-surfaceMuted hover:text-foreground font-medium transition-colors whitespace-nowrap"
               >
                 <ArrowLeftRight className="w-[18px] h-[18px] shrink-0" />
                 {expanded && <span className="truncate">{switchRoleLabel || 'Chuyển vai trò'}</span>}
@@ -325,7 +343,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 type="button"
                 onClick={onLogout}
                 title={collapsed ? 'Đăng xuất' : undefined}
-                className="w-full flex items-center gap-2.5 rounded-2xl py-2 px-[14px] text-sm text-slate-600 hover:bg-rose-50 hover:text-rose-700 font-medium transition-colors whitespace-nowrap"
+                className="w-full flex items-center gap-2.5 rounded-2xl py-2 px-[16px] text-sm text-mutedForeground hover:bg-destructive/10 hover:text-destructive font-medium transition-colors whitespace-nowrap"
               >
                 <LogOut className="w-[18px] h-[18px] shrink-0" />
                 {expanded && <span className="truncate">Đăng xuất</span>}
@@ -343,7 +361,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* ── MOBILE BOTTOM NAVIGATION + MORE DRAWER (< 768px) ── */}
       <nav
         aria-label="Điều hướng di động"
-        className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-white border-t border-slate-200 z-40 flex items-center justify-around px-1"
+        className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-[var(--yq-bar-glass)] backdrop-blur-lg border-t border-border z-40 flex items-center justify-around px-1"
       >
         {mobilePrimaryItems.map(({ to, label, mobileLabel, icon: Icon }) => (
           <NavLink
@@ -351,7 +369,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             to={to}
             className={({ isActive }) =>
               `flex flex-col items-center justify-center flex-1 py-1.5 text-[11px] transition-colors ${
-                isActive ? 'text-primary font-semibold' : 'text-slate-500 font-medium'
+                isActive ? 'text-primary font-semibold' : 'text-mutedForeground font-medium'
               }`
             }
           >
@@ -365,7 +383,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           onClick={() => setMoreOpen((v) => !v)}
           aria-expanded={moreOpen}
           className={`flex flex-col items-center justify-center flex-1 py-1.5 text-[11px] transition-colors ${
-            moreOpen ? 'text-primary font-semibold' : 'text-slate-500 font-medium'
+            moreOpen ? 'text-primary font-semibold' : 'text-mutedForeground font-medium'
           }`}
         >
           <MoreHorizontal className="w-5 h-5" />
@@ -376,25 +394,25 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* ── MOBILE MORE DRAWER ── */}
       {moreOpen && (
         <div
-          className="md:hidden fixed inset-0 z-50 bg-slate-900/40 flex items-end"
+          className="md:hidden fixed inset-0 z-50 yq-overlay flex items-end"
           onClick={() => setMoreOpen(false)}
           role="dialog"
           aria-modal="true"
           aria-label="Menu mở rộng"
         >
           <div
-            className="w-full bg-white rounded-t-3xl border-t border-slate-200 p-4 pb-6 space-y-2 shadow-modal"
+            className="w-full bg-[var(--yq-surface-glass)] backdrop-blur-xl rounded-t-[27px] border-t border-border p-5 pb-7 space-y-3 shadow-modal"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <span className="font-heading font-bold text-sm text-slate-900">
+            <div className="flex items-center justify-between pb-2.5 border-b border-border/70">
+              <span className="font-heading font-bold text-sm text-foreground">
                 Tính năng khác ({roleLabel})
               </span>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
                 aria-label="Đóng menu"
-                className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="p-1.5 rounded-full text-mutedForeground hover:bg-surfaceMuted hover:text-foreground"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -406,17 +424,17 @@ export const AppShell: React.FC<AppShellProps> = ({
                   key={to}
                   to={to}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm ${
+                    `flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm ${
                       isActive
-                        ? 'bg-blue-50 text-blue-700 font-semibold'
-                        : 'text-slate-700 hover:bg-slate-50 font-medium'
+                        ? 'bg-primary-light text-primary font-semibold'
+                        : 'text-foreground hover:bg-surfaceMuted font-medium'
                     }`
                   }
                 >
                   <Icon className="w-5 h-5 shrink-0" />
                   <span className="flex-1">{label}</span>
                   {badge && (
-                    <span className="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                    <span className="text-[11px] tabular-nums text-mutedForeground bg-surfaceMuted px-2.5 py-0.5 rounded-full">
                       {badge}
                     </span>
                   )}
@@ -424,14 +442,19 @@ export const AppShell: React.FC<AppShellProps> = ({
               ))}
             </div>
 
-            <div className="pt-2 border-t border-slate-100 space-y-1">
+            <div className="pt-2.5 border-t border-border/70 flex items-center justify-between gap-2 px-2">
+              <span className="text-xs font-semibold text-mutedForeground">Giao diện</span>
+              <ThemeSwitcher variant="segmented" compact />
+            </div>
+
+            <div className="pt-2 border-t border-border/70 space-y-1">
               <button
                 type="button"
                 onClick={() => {
                   setMoreOpen(false);
                   openPreferences();
                 }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-700 hover:bg-slate-50 font-medium"
+                className="w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm text-foreground hover:bg-surfaceMuted font-medium"
               >
                 <SlidersHorizontal className="w-5 h-5 shrink-0" />
                 <span>Cài đặt Cookie &amp; Quyền riêng tư</span>
@@ -443,7 +466,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     setMoreOpen(false);
                     onSwitchRole();
                   }}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-700 hover:bg-slate-50 font-medium"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm text-foreground hover:bg-surfaceMuted font-medium"
                 >
                   <ArrowLeftRight className="w-5 h-5 shrink-0" />
                   <span>{switchRoleLabel || 'Chuyển vai trò'}</span>
@@ -456,7 +479,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     setMoreOpen(false);
                     onLogout();
                   }}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-rose-600 hover:bg-rose-50 font-medium"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm text-destructive hover:bg-destructive/10 font-medium"
                 >
                   <LogOut className="w-5 h-5 shrink-0" />
                   <span>Đăng xuất</span>

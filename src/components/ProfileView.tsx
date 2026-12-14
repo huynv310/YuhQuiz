@@ -42,12 +42,12 @@ const Field: React.FC<{
   hint?: string;
 }> = ({ icon, label, children, hint }) => (
   <label className="block">
-    <span className="flex items-center gap-1.5 text-xs font-medium text-slate-600 mb-1.5">
+    <span className="flex items-center gap-1.5 text-xs font-medium text-mutedForeground mb-1.5">
       {icon}
       {label}
     </span>
     {children}
-    {hint && <span className="block text-[11px] text-slate-400 mt-1">{hint}</span>}
+    {hint && <span className="block text-[11px] text-mutedForeground/80 mt-1">{hint}</span>}
   </label>
 );
 
@@ -113,7 +113,7 @@ const DeleteAccountModal: React.FC<{
       closeDisabled={busy}
       size="md"
       title="Xóa tài khoản vĩnh viễn"
-      icon={<TriangleAlert className="w-5 h-5 text-rose-600" />}
+      icon={<TriangleAlert className="w-5 h-5 text-rose-600 dark:text-rose-400" />}
       footer={
         step === 1 ? (
           <>
@@ -157,15 +157,15 @@ const DeleteAccountModal: React.FC<{
       <div className="space-y-4 text-sm">
         {step === 1 ? (
           <>
-            <p className="text-slate-700">
+            <p className="text-mutedForeground">
               Hành động này <b>không thể hoàn tác</b>. Những dữ liệu sau sẽ bị xóa ngay:
             </p>
-            <ul className="rounded-2xl bg-rose-50 text-rose-700 p-3.5 space-y-1.5 list-disc pl-7 text-xs">
+            <ul className="rounded-2xl bg-rose-500/12 text-rose-700 dark:text-rose-300 p-3.5 space-y-1.5 list-disc pl-7 text-xs">
               {items.map((i) => (
                 <li key={i}>{i}</li>
               ))}
             </ul>
-            <label className="flex items-start gap-2 cursor-pointer text-xs text-slate-700">
+            <label className="flex items-start gap-2 cursor-pointer text-xs text-mutedForeground">
               <input
                 type="checkbox"
                 className="mt-0.5"
@@ -177,9 +177,9 @@ const DeleteAccountModal: React.FC<{
           </>
         ) : (
           <>
-            <p className="text-slate-700">
+            <p className="text-mutedForeground">
               Để xác nhận, nhập mã người dùng của bạn:{' '}
-              <span className="font-mono font-bold text-slate-900 select-all">{code}</span>
+              <span className="font-mono font-bold text-foreground select-all">{code}</span>
             </p>
             <input
               className="field font-mono uppercase"
@@ -192,7 +192,7 @@ const DeleteAccountModal: React.FC<{
               maxLength={8}
             />
             {err && (
-              <div role="alert" className="rounded-2xl bg-rose-50 text-rose-600 px-3.5 py-2 text-xs">
+              <div role="alert" className="rounded-2xl bg-rose-500/12 text-rose-600 dark:text-rose-400 px-3.5 py-2 text-xs">
                 {err}
               </div>
             )}
@@ -311,11 +311,11 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
   return (
     <div ref={rootRef} className="max-w-3xl mx-auto px-4 py-6 space-y-5">
       <Card data-reveal className="flex flex-wrap items-center gap-4">
-        <div className="w-14 h-14 rounded-full bg-primary text-white grid place-items-center text-xl font-heading font-bold shrink-0">
+        <div className="w-14 h-14 rounded-full bg-primary text-primary-ink grid place-items-center text-xl font-heading font-bold shrink-0">
           {initial}
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="font-heading text-xl font-bold text-slate-900 truncate">
+          <h1 className="font-heading text-xl font-bold text-foreground truncate">
             {profile?.full_name || 'Chưa có tên'}
           </h1>
           <div className="flex flex-wrap items-center gap-2 mt-1">
@@ -328,7 +328,7 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
               </Badge>
             )}
             {!isTeacherView && isTeacherAccount && (
-              <span className="text-xs text-slate-500">Đang xem ở chế độ Học sinh</span>
+              <span className="text-xs text-mutedForeground">Đang xem ở chế độ Học sinh</span>
             )}
           </div>
         </div>
@@ -336,7 +336,7 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
           <div className="flex flex-col items-end gap-0.5 shrink-0">
             <RankBadge tier={rank.rank_tier} size={32} />
             {rank.position && (
-              <span className="text-xs text-slate-500 font-medium tabular-nums">
+              <span className="text-xs text-mutedForeground font-medium tabular-nums">
                 Hạng #{rank.position} toàn hệ thống
               </span>
             )}
@@ -345,21 +345,21 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
       </Card>
 
       <Card data-reveal>
-        <h2 className="font-heading font-bold text-base text-slate-900 mb-3 flex items-center gap-2">
-          <Lock className="w-4 h-4 text-slate-400" />
+        <h2 className="font-heading font-bold text-base text-foreground mb-3 flex items-center gap-2">
+          <Lock className="w-4 h-4 text-mutedForeground/80" />
           <span>Thông tin tài khoản (không thể đổi)</span>
         </h2>
         <div className="grid sm:grid-cols-2 gap-3">
           <Field icon={<Mail className="w-3.5 h-3.5" />} label="Email">
             <div
               title={profile?.email || ''}
-              className="field !bg-slate-50 text-slate-600 truncate select-all"
+              className="field !bg-surfaceMuted/60 text-mutedForeground truncate select-all"
             >
               {profile?.email || '—'}
             </div>
           </Field>
           <Field icon={<Fingerprint className="w-3.5 h-3.5" />} label="Mã người dùng (ID)">
-            <div className="field !bg-slate-50 text-slate-600 font-mono tabular-nums select-all">
+            <div className="field !bg-surfaceMuted/60 text-mutedForeground font-mono tabular-nums select-all">
               {profile?.user_code || '—'}
             </div>
           </Field>
@@ -368,7 +368,7 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
 
       <Card data-reveal className="space-y-4">
         <form onSubmit={save} className="space-y-4">
-          <h2 className="font-heading font-bold text-base text-slate-900">Thông tin cá nhân</h2>
+          <h2 className="font-heading font-bold text-base text-foreground">Thông tin cá nhân</h2>
           <div className="grid sm:grid-cols-2 gap-4">
             <Field icon={<User className="w-3.5 h-3.5" />} label="Họ và tên">
               <input
@@ -434,7 +434,7 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
             <div
               role={msg.ok ? 'status' : 'alert'}
               className={`rounded-2xl px-3.5 py-2.5 text-sm font-medium ${
-                msg.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'
+                msg.ok ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
               }`}
             >
               {msg.text}
@@ -448,14 +448,14 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
         </form>
       </Card>
 
-      <Card data-reveal className="!border-slate-200">
+      <Card data-reveal className="!border-border">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <h2 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
+            <h2 className="font-heading font-bold text-base text-foreground flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-primary" />
               <span>Quyền riêng tư &amp; Dữ liệu cá nhân</span>
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-mutedForeground">
               Xem lại{' '}
               <Link to="/legal/privacy" className="text-primary font-semibold hover:underline">
                 Chính sách Bảo vệ Dữ liệu Cá nhân
@@ -472,11 +472,11 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
       </Card>
 
       <Card data-reveal className="!border-rose-200">
-        <h2 className="font-heading font-bold text-base text-rose-600 mb-1 flex items-center gap-2">
+        <h2 className="font-heading font-bold text-base text-rose-600 dark:text-rose-400 mb-1 flex items-center gap-2">
           <TriangleAlert className="w-4 h-4" />
           <span>Vùng nguy hiểm</span>
         </h2>
-        <p className="text-xs text-slate-500 mb-3">
+        <p className="text-xs text-mutedForeground mb-3">
           Xóa tài khoản sẽ xóa vĩnh viễn toàn bộ dữ liệu của bạn. Bạn sẽ được hỏi xác nhận nhiều bước.
         </p>
         <Button

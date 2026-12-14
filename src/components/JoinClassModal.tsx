@@ -92,7 +92,7 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
           {errorMsg && (
             <div
               role="alert"
-              className="p-3 bg-rose-50 border border-rose-200 rounded-2xl flex items-start space-x-2 text-xs text-rose-700"
+              className="p-3 bg-rose-500/12 border border-rose-500/35 rounded-2xl flex items-start space-x-2 text-xs text-rose-700 dark:text-rose-300"
             >
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
@@ -100,13 +100,13 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
           )}
 
           {joinedClass ? (
-            <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-2xl text-center space-y-3">
-              <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-              <h4 className="font-bold text-sm text-emerald-900">Bạn đã vào lớp thành công</h4>
-              <div className="bg-white p-3.5 rounded-2xl border border-emerald-100 text-xs text-left space-y-1">
-                <p>Lớp: <b className="text-slate-900">{joinedClass.name}</b></p>
-                <p>Môn học: <b className="text-slate-900">{joinedClass.subject}</b></p>
-                <p>Giáo viên: <b className="text-slate-900">{joinedClass.teacher_name}</b></p>
+            <div className="p-5 bg-emerald-500/12 border border-emerald-500/35 rounded-2xl text-center space-y-3">
+              <CheckCircle2 className="w-10 h-10 text-emerald-600 dark:text-emerald-400 mx-auto" />
+              <h4 className="font-bold text-sm text-emerald-700 dark:text-emerald-300 dark:text-emerald-300">Bạn đã vào lớp thành công</h4>
+              <div className="bg-surface p-3.5 rounded-2xl border border-emerald-500/30 text-xs text-left space-y-1">
+                <p>Lớp: <b className="text-foreground">{joinedClass.name}</b></p>
+                <p>Môn học: <b className="text-foreground">{joinedClass.subject}</b></p>
+                <p>Giáo viên: <b className="text-foreground">{joinedClass.teacher_name}</b></p>
               </div>
               <Button onClick={onClose} className="w-full">
                 Xem đề thi của lớp
@@ -115,7 +115,7 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
           ) : (
             <form onSubmit={handleJoin} className="space-y-4 text-xs">
               <div>
-                <label className="font-semibold text-slate-700 block mb-1.5 text-center">
+                <label className="font-semibold text-mutedForeground block mb-1.5 text-center">
                   Mã lớp tham gia (6 ký tự) *
                 </label>
                 <input
@@ -125,7 +125,7 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
                   placeholder="VD: 54FPWH"
                   value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  className="w-full text-center tracking-widest font-mono text-xl uppercase font-bold px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:border-primary focus:bg-white focus:outline-none transition-colors"
+                  className="w-full text-center tracking-widest font-mono text-xl uppercase font-bold px-4 py-3 bg-surfaceMuted/60 border border-border rounded-2xl focus:border-primary focus:bg-surface focus:outline-none transition-colors"
                 />
               </div>
 

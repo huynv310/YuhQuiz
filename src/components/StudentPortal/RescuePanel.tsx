@@ -67,17 +67,17 @@ export const RescuePanel: React.FC<Props> = ({ currentUser, submittedTokens, exa
   return (
     <Card padding="md" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-xs text-slate-600 flex items-center gap-2">
+        <span className="font-semibold text-xs text-mutedForeground flex items-center gap-2">
           <LifeBuoy className="w-4 h-4 text-amber-500" /> Bài làm chưa nộp được ({items.length})
         </span>
       </div>
-      {note && <p className="text-xs text-slate-600">{note}</p>}
+      {note && <p className="text-xs text-mutedForeground">{note}</p>}
       {items.map(r => (
-        <div key={r.sessionToken} className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 flex flex-wrap items-center gap-2">
+        <div key={r.sessionToken} className="rounded-2xl bg-surfaceMuted/60 border border-border p-3.5 flex flex-wrap items-center gap-2">
           <div className="flex-1 min-w-[180px]">
-            <div className="font-bold text-sm text-slate-900">{r.examTitle || examTitleOf(r.examId) || `Đề ${r.examId.slice(0, 8)}`}</div>
-            <div className="text-[11px] text-slate-500">Lưu lúc {new Date(r.timestamp).toLocaleString('vi-VN')}</div>
-            {msg[r.sessionToken] && <div className="text-[11px] text-rose-600 mt-1">{msg[r.sessionToken]}</div>}
+            <div className="font-bold text-sm text-foreground">{r.examTitle || examTitleOf(r.examId) || `Đề ${r.examId.slice(0, 8)}`}</div>
+            <div className="text-[11px] text-mutedForeground">Lưu lúc {new Date(r.timestamp).toLocaleString('vi-VN')}</div>
+            {msg[r.sessionToken] && <div className="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{msg[r.sessionToken]}</div>}
           </div>
           <Button
             size="sm"
@@ -95,7 +95,7 @@ export const RescuePanel: React.FC<Props> = ({ currentUser, submittedTokens, exa
             size="sm"
             aria-label="Xóa bản lưu"
             onClick={() => setDeleteTarget(r)}
-            className="text-rose-500 hover:bg-rose-50"
+            className="text-rose-500 hover:bg-rose-500/15"
           >
             <Trash2 className="w-4 h-4" />
           </Button>

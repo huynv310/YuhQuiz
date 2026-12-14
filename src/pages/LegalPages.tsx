@@ -26,14 +26,14 @@ const PolicySectionList: React.FC<{ sections: PolicySection[] }> = ({ sections }
   <div className="space-y-6">
     {sections.map((sec) => (
       <section key={sec.id} id={sec.id} className="space-y-2.5">
-        <h2 className="font-heading font-bold text-lg text-slate-900">{sec.heading}</h2>
+        <h2 className="font-heading font-bold text-lg text-foreground">{sec.heading}</h2>
         {sec.paragraphs.map((p, idx) => (
-          <p key={idx} className="text-sm sm:text-base text-slate-700 leading-relaxed">
+          <p key={idx} className="text-sm sm:text-base text-mutedForeground leading-relaxed">
             {p}
           </p>
         ))}
         {sec.bullets && (
-          <ul className="list-disc pl-5 space-y-1.5 text-sm sm:text-base text-slate-700 leading-relaxed">
+          <ul className="list-disc pl-5 space-y-1.5 text-sm sm:text-base text-mutedForeground leading-relaxed">
             {sec.bullets.map((b, idx) => (
               <li key={idx}>{b}</li>
             ))}
@@ -57,12 +57,12 @@ export const LegalPages: React.FC = () => {
   const currentMeta = TABS.find((t) => t.id === activeTab)!;
 
   return (
-    <div className={`min-h-screen bg-[#F8FAFC] text-slate-900 font-sans ${needsPrompt ? 'pb-40' : 'pb-16'}`}>
+    <div className={`min-h-screen bg-background text-foreground font-sans ${needsPrompt ? 'pb-40' : 'pb-16'}`}>
       <header className="glass-bar sticky top-0 z-30">
         <div className="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
           <Link to="/" className="flex items-center gap-2 hover:opacity-85 transition-opacity shrink-0">
             <LogoMark className="w-7 h-7 sm:w-8 sm:h-8" />
-            <span className="font-heading font-extrabold text-base sm:text-lg text-slate-900">YuhQuiz</span>
+            <span className="font-heading font-extrabold text-base sm:text-lg text-foreground">YuhQuiz</span>
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -97,7 +97,7 @@ export const LegalPages: React.FC = () => {
                 to={`/legal/${id}`}
                 role="tab"
                 aria-selected={active}
-                className={`tab inline-flex items-center gap-2 ${active ? 'tab-active' : 'bg-white border border-slate-200'}`}
+                className={`tab inline-flex items-center gap-2 ${active ? 'tab-active' : 'bg-surface border border-border'}`}
               >
                 <Icon className="w-4 h-4" />
                 <span>{label}</span>
@@ -107,27 +107,27 @@ export const LegalPages: React.FC = () => {
         </div>
 
         <article className="card p-5 sm:p-8 space-y-6">
-          <div className="border-b border-slate-200 pb-5 space-y-2">
+          <div className="border-b border-border pb-5 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="chip chip-primary">Phiên bản {POLICY_VERSION}</span>
               <span className="chip chip-muted">Hiệu lực: {POLICY_EFFECTIVE_DATE}</span>
             </div>
-            <h1 className="font-heading font-extrabold text-2xl sm:text-3xl text-slate-900">
+            <h1 className="font-heading font-extrabold text-2xl sm:text-3xl text-foreground">
               {currentMeta.title}
             </h1>
-            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-xs sm:text-sm text-slate-600 grid sm:grid-cols-2 gap-2">
+            <div className="rounded-2xl bg-surfaceMuted/60 border border-border p-4 text-xs sm:text-sm text-mutedForeground grid sm:grid-cols-2 gap-2">
               <div>
-                <span className="font-semibold text-slate-800">Đơn vị vận hành:</span> {OPERATOR_INFO.entityName}
+                <span className="font-semibold text-foreground">Đơn vị vận hành:</span> {OPERATOR_INFO.entityName}
               </div>
               <div>
-                <span className="font-semibold text-slate-800">Mã số định danh / MST:</span>{' '}
+                <span className="font-semibold text-foreground">Mã số định danh / MST:</span>{' '}
                 {OPERATOR_INFO.taxOrRegistrationId}
               </div>
               <div>
-                <span className="font-semibold text-slate-800">Địa chỉ:</span> {OPERATOR_INFO.address}
+                <span className="font-semibold text-foreground">Địa chỉ:</span> {OPERATOR_INFO.address}
               </div>
               <div>
-                <span className="font-semibold text-slate-800">Liên hệ DPO / Quyền riêng tư:</span>{' '}
+                <span className="font-semibold text-foreground">Liên hệ DPO / Quyền riêng tư:</span>{' '}
                 {OPERATOR_INFO.dpoContactName} — {OPERATOR_INFO.privacyEmail}
               </div>
             </div>
@@ -139,12 +139,12 @@ export const LegalPages: React.FC = () => {
             <div className="space-y-6">
               <PolicySectionList sections={COOKIE_SECTIONS} />
               <section className="space-y-3">
-                <h2 className="font-heading font-bold text-lg text-slate-900">
+                <h2 className="font-heading font-bold text-lg text-foreground">
                   Bảng phân loại Cookie &amp; Bộ nhớ trình duyệt
                 </h2>
-                <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                <div className="overflow-x-auto rounded-2xl border border-border">
                   <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[640px]">
-                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-800">
+                    <thead className="bg-surfaceMuted/60 border-b border-border text-foreground">
                       <tr>
                         <th className="py-3 px-4 font-bold">Loại Cookie / Lưu trữ</th>
                         <th className="py-3 px-4 font-bold">Mục đích sử dụng</th>
@@ -152,17 +152,17 @@ export const LegalPages: React.FC = () => {
                         <th className="py-3 px-4 font-bold">Bắt buộc hay Tùy chọn</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200 bg-white">
+                    <tbody className="divide-y divide-border/70 bg-surface">
                       {COOKIE_CLASSIFICATION_TABLE.map((row) => (
                         <tr key={row.category} className="align-top">
                           <td className="py-3 px-4">
-                            <div className="font-semibold text-slate-900">{row.category}</div>
-                            <div className="text-xs text-slate-500 mt-0.5 font-mono break-words">
+                            <div className="font-semibold text-foreground">{row.category}</div>
+                            <div className="text-xs text-mutedForeground mt-0.5 font-mono break-words">
                               {row.keysOrCookies}
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-slate-700 leading-relaxed">{row.purpose}</td>
-                          <td className="py-3 px-4 text-slate-700">{row.duration}</td>
+                          <td className="py-3 px-4 text-mutedForeground leading-relaxed">{row.purpose}</td>
+                          <td className="py-3 px-4 text-mutedForeground">{row.duration}</td>
                           <td className="py-3 px-4">
                             <span
                               className={`chip ${
@@ -181,8 +181,8 @@ export const LegalPages: React.FC = () => {
             </div>
           )}
 
-          <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-xs text-slate-500">
+          <div className="pt-4 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-xs text-mutedForeground">
               Bạn có thể thay đổi hoặc rút lại sự đồng ý bất cứ lúc nào mà không gặp trở ngại.
             </p>
             <button

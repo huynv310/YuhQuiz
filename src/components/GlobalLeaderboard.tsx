@@ -43,7 +43,7 @@ const PositionBadge: React.FC<{ pos: number }> = ({ pos }) => {
     <Badge
       tone={tone}
       className={`font-mono tabular-nums font-bold min-w-[32px] justify-center ${
-        pos > 3 ? 'bg-transparent border-transparent text-slate-500' : ''
+        pos > 3 ? 'bg-transparent border-transparent text-mutedForeground' : ''
       }`}
     >
       #{pos}
@@ -108,18 +108,18 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
         <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
           <div className="flex items-center gap-2">
             <Trophy className="w-5 h-5 text-amber-500" aria-hidden="true" />
-            <h2 className="font-heading font-bold text-lg sm:text-xl text-slate-900">
+            <h2 className="font-heading font-bold text-lg sm:text-xl text-foreground">
               Bảng xếp hạng toàn hệ thống
             </h2>
           </div>
-          <Badge tone="neutral" className="bg-white tabular-nums py-1 px-3">
-            <Timer className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+          <Badge tone="neutral" className="bg-surface tabular-nums py-1 px-3">
+            <Timer className="w-3.5 h-3.5 text-mutedForeground/80" aria-hidden="true" />
             <span>Mùa mới sau:</span>
             <span className="text-primary font-mono font-semibold">{countdownLabel}</span>
           </Badge>
         </div>
 
-        <p className="text-xs sm:text-sm text-slate-500 mb-4">
+        <p className="text-xs sm:text-sm text-mutedForeground mb-4">
           {tab === 'teacher'
             ? 'Xếp theo số đề thi chính thức đã đóng góp và có học sinh nộp bài trong năm học hiện tại.'
             : 'Xếp theo điểm ưu tiên số lượng đề đã làm trong năm học hiện tại.'}
@@ -153,12 +153,12 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
 
         <Card padding="none" className="overflow-hidden">
           {loading ? (
-            <div className="p-10 text-center text-slate-500 text-sm flex items-center justify-center gap-2">
+            <div className="p-10 text-center text-mutedForeground text-sm flex items-center justify-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" />
               <span>Đang tải bảng xếp hạng...</span>
             </div>
           ) : !pageRows || pageRows.length === 0 ? (
-            <p className="p-10 text-center text-slate-500 text-sm">
+            <p className="p-10 text-center text-mutedForeground text-sm">
               {tab === 'teacher'
                 ? 'Chưa có giáo viên nào phù hợp điều kiện lọc.'
                 : 'Chưa có học sinh nào phù hợp điều kiện lọc.'}
@@ -166,17 +166,17 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
           ) : (
             <>
               {/* Mobile Stacked Card View (< 768px) — zero horizontal overflow */}
-              <div className="md:hidden divide-y divide-slate-100">
+              <div className="md:hidden divide-y divide-border/70">
                 {tab === 'teacher'
                   ? (pageRows as TeacherRow[]).map((t, i) => (
                       <div key={i} className="p-3.5 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <PositionBadge pos={pageStart + i + 1} />
                           <div className="min-w-0">
-                            <div className="font-semibold text-sm text-slate-900 truncate">
+                            <div className="font-semibold text-sm text-foreground truncate">
                               {t.full_name || '—'}
                             </div>
-                            <div className="text-xs text-slate-500 truncate">
+                            <div className="text-xs text-mutedForeground truncate">
                               {canonicalSchoolName(t.school) || '—'} ·{' '}
                               <span style={{ color: rankColor(t.rank_tier) }} className="font-medium">
                                 {t.rank_tier}
@@ -188,7 +188,7 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
                           <div className="font-mono tabular-nums font-bold text-sm text-primary">
                             {t.exams_count}
                           </div>
-                          <div className="text-[11px] text-slate-400">đề</div>
+                          <div className="text-[11px] text-mutedForeground/80">đề</div>
                         </div>
                       </div>
                     ))
@@ -198,10 +198,10 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
                           <div className="flex items-center gap-2.5 min-w-0">
                             <PositionBadge pos={pageStart + i + 1} />
                             <div className="min-w-0">
-                              <div className="font-semibold text-sm text-slate-900 truncate">
+                              <div className="font-semibold text-sm text-foreground truncate">
                                 {s.full_name || '—'}
                               </div>
-                              <div className="text-xs text-slate-500 truncate">
+                              <div className="text-xs text-mutedForeground truncate">
                                 {canonicalSchoolName(s.school) || '—'}
                               </div>
                             </div>
@@ -210,10 +210,10 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
                             <div className="font-mono tabular-nums font-bold text-sm text-primary">
                               {Number(s.rank_score).toFixed(2)}
                             </div>
-                            <div className="text-[11px] text-slate-400">điểm XH</div>
+                            <div className="text-[11px] text-mutedForeground/80">điểm XH</div>
                           </div>
                         </div>
-                        <div className="flex items-center justify-between text-xs text-slate-500 pl-9 tabular-nums">
+                        <div className="flex items-center justify-between text-xs text-mutedForeground pl-9 tabular-nums">
                           <span className="inline-flex items-center gap-1.5">
                             <RankIcon tier={s.rank_tier} size={18} />
                             <span style={{ color: rankColor(s.rank_tier) }} className="font-medium">
@@ -233,7 +233,7 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
                 {tab === 'teacher' ? (
                   <table className="w-full text-left">
                     <thead>
-                      <tr className="text-xs font-medium text-slate-500 border-b border-slate-200 bg-slate-50/70">
+                      <tr className="text-xs font-medium text-mutedForeground border-b border-border bg-surfaceMuted/60">
                         <th className="px-4 py-3 w-20">Hạng</th>
                         <th className="px-4 py-3">Danh hiệu</th>
                         <th className="px-4 py-3">Họ tên</th>
@@ -241,9 +241,9 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
                         <th className="px-4 py-3 text-right">Số đề đóng góp</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-border/70">
                       {(pageRows as TeacherRow[]).map((t, i) => (
-                        <tr key={i} className="hover:bg-slate-50/60 transition-colors">
+                        <tr key={i} className="hover:bg-surfaceMuted transition-colors">
                           <td className="px-4 py-3">
                             <PositionBadge pos={pageStart + i + 1} />
                           </td>
@@ -255,10 +255,10 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
                               </span>
                             </span>
                           </td>
-                          <td className="px-4 py-3 font-semibold text-sm text-slate-900">
+                          <td className="px-4 py-3 font-semibold text-sm text-foreground">
                             {t.full_name || '—'}
                           </td>
-                          <td className="px-4 py-3 text-xs text-slate-600">
+                          <td className="px-4 py-3 text-xs text-mutedForeground">
                             {canonicalSchoolName(t.school) || '—'}
                           </td>
                           <td className="px-4 py-3 text-right font-mono tabular-nums font-bold text-primary">
@@ -271,7 +271,7 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
                 ) : (
                   <table className="w-full text-left">
                     <thead>
-                      <tr className="text-xs font-medium text-slate-500 border-b border-slate-200 bg-slate-50/70">
+                      <tr className="text-xs font-medium text-mutedForeground border-b border-border bg-surfaceMuted/60">
                         <th className="px-4 py-3 w-20">Hạng</th>
                         <th className="px-4 py-3">Danh hiệu</th>
                         <th className="px-4 py-3">Họ tên</th>
@@ -281,9 +281,9 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
                         <th className="px-4 py-3 text-right">Điểm xếp hạng</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-border/70">
                       {(pageRows as StudentRow[]).map((s, i) => (
-                        <tr key={i} className="hover:bg-slate-50/60 transition-colors">
+                        <tr key={i} className="hover:bg-surfaceMuted transition-colors">
                           <td className="px-4 py-3">
                             <PositionBadge pos={pageStart + i + 1} />
                           </td>
@@ -295,16 +295,16 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
                               </span>
                             </span>
                           </td>
-                          <td className="px-4 py-3 font-semibold text-sm text-slate-900">
+                          <td className="px-4 py-3 font-semibold text-sm text-foreground">
                             {s.full_name || '—'}
                           </td>
-                          <td className="px-4 py-3 text-xs text-slate-600">
+                          <td className="px-4 py-3 text-xs text-mutedForeground">
                             {canonicalSchoolName(s.school) || '—'}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono tabular-nums font-medium text-slate-700">
+                          <td className="px-4 py-3 text-right font-mono tabular-nums font-medium text-mutedForeground">
                             {s.exams_completed}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono tabular-nums font-medium text-slate-700">
+                          <td className="px-4 py-3 text-right font-mono tabular-nums font-medium text-mutedForeground">
                             {Number(s.avg_score).toFixed(1)}
                           </td>
                           <td className="px-4 py-3 text-right font-mono tabular-nums font-bold text-primary">
@@ -321,7 +321,7 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
         </Card>
 
         {filteredRows && filteredRows.length > PAGE_SIZE && (
-          <div className="flex items-center justify-between mt-3 text-xs text-slate-500 tabular-nums">
+          <div className="flex items-center justify-between mt-3 text-xs text-mutedForeground tabular-nums">
             <span>
               Hiển thị {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, filteredRows.length)} / {filteredRows.length}
             </span>
@@ -335,7 +335,7 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
               >
                 Trước
               </Button>
-              <span className="px-2 font-mono font-semibold text-slate-700">
+              <span className="px-2 font-mono font-semibold text-mutedForeground">
                 {page + 1}/{totalPages}
               </span>
               <Button

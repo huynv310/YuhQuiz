@@ -489,24 +489,24 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
           {/* HÀNG 1: TÊN ĐỀ & GIÁO VIÊN */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="md:col-span-2">
-              <label className="font-bold text-gray-700 block mb-1">Tên kỳ thi / Đề thi *</label>
+              <label className="font-bold text-mutedForeground block mb-1">Tên kỳ thi / Đề thi *</label>
               <input
                 type="text"
                 required
                 placeholder="VD: Khảo Sát Chất Lượng Đầu Năm Môn Toán 12"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-colors"
+                className="w-full px-3.5 py-2.5 bg-surfaceMuted/60 border border-border rounded-2xl focus:outline-none focus:border-primary focus:bg-surface transition-colors"
               />
             </div>
             <div>
-              <label className="font-bold text-gray-700 block mb-1">Thầy / Cô giao đề</label>
+              <label className="font-bold text-mutedForeground block mb-1">Thầy / Cô giao đề</label>
               <input
                 type="text"
                 placeholder="VD: Thầy Nguyễn Văn A"
                 value={teacherName}
                 onChange={(e) => setTeacherName(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-primary focus:bg-white transition-colors"
+                className="w-full px-3.5 py-2.5 bg-surfaceMuted/60 border border-border rounded-2xl focus:outline-none focus:border-primary focus:bg-surface transition-colors"
               />
             </div>
           </div>
@@ -514,11 +514,11 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
           {/* HÀNG 2: MÔN HỌC & THỜI GIAN (nhãn 1 dòng đồng bộ chiều cao) */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-start">
             <div>
-              <label className="font-semibold text-slate-700 block mb-1.5 whitespace-nowrap">Môn học *</label>
+              <label className="font-semibold text-mutedForeground block mb-1.5 whitespace-nowrap">Môn học *</label>
               <select
                 value={subject}
                 onChange={(e) => handleSubjectChange(e.target.value)}
-                className="field font-semibold text-slate-900"
+                className="field font-semibold text-foreground"
               >
                 {Object.keys(SUBJECT_PRESETS).map(sub => (
                   <option key={sub} value={sub}>{sub}</option>
@@ -527,12 +527,12 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
             </div>
 
             <div>
-              <label className="font-semibold text-slate-700 block mb-1.5 whitespace-nowrap">Khối lớp *</label>
+              <label className="font-semibold text-mutedForeground block mb-1.5 whitespace-nowrap">Khối lớp *</label>
               <select
                 required
                 value={grade}
                 onChange={(e) => setGrade(e.target.value ? parseInt(e.target.value, 10) : '')}
-                className="field font-semibold text-slate-900"
+                className="field font-semibold text-foreground"
               >
                 <option value="">— Chọn khối —</option>
                 {GRADES.map(g => <option key={g} value={g}>Khối {g}</option>)}
@@ -540,7 +540,7 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
             </div>
 
             <div>
-              <label className="font-semibold text-slate-700 block mb-1.5 whitespace-nowrap">Thời gian (phút)</label>
+              <label className="font-semibold text-mutedForeground block mb-1.5 whitespace-nowrap">Thời gian (phút)</label>
               <input
                 type="number"
                 required
@@ -553,8 +553,8 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
             </div>
 
             <div>
-              <span className="font-semibold text-slate-700 block mb-1.5 whitespace-nowrap">Thang điểm tổng</span>
-              <div className="bg-slate-50 h-[40px] px-3 rounded-2xl border border-slate-200 flex items-center justify-center">
+              <span className="font-semibold text-mutedForeground block mb-1.5 whitespace-nowrap">Thang điểm tổng</span>
+              <div className="bg-surfaceMuted/60 h-[40px] px-3 rounded-2xl border border-border flex items-center justify-center">
                 <span className="text-sm font-bold font-mono tabular-nums text-primary">
                   {totalScoreCalc} điểm
                 </span>
@@ -563,9 +563,9 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
           </div>
 
           {/* HÀNG 3: TÙY CHỈNH NÂNG CAO SỐ CÂU & ĐIỂM TỪNG PHẦN */}
-          <div className="p-3.5 bg-gray-50 rounded-2xl border border-gray-200 space-y-3">
+          <div className="p-3.5 bg-surfaceMuted/60 rounded-2xl border border-border space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-gray-800 flex items-center space-x-1.5">
+              <span className="font-bold text-foreground flex items-center space-x-1.5">
                 <Sliders className="w-4 h-4 text-primary" />
                 <span>Cấu hình số câu & điểm từng phần (Tùy biến thang đo)</span>
               </span>
@@ -579,92 +579,92 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
             </div>
 
             {showScoreCustomizer && (
-              <div className="pt-2 border-t border-gray-200 space-y-3 animate-in fade-in duration-200">
+              <div className="pt-2 border-t border-border space-y-3 animate-in fade-in duration-200">
                 {/* PHẦN I CUSTOM */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-white p-2.5 rounded-2xl border border-slate-200 items-center">
-                  <span className="font-bold text-slate-700">Phần I (Trắc nghiệm 4 lựa chọn)</span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-surface p-2.5 rounded-2xl border border-border items-center">
+                  <span className="font-bold text-mutedForeground">Phần I (Trắc nghiệm 4 lựa chọn)</span>
                   <div className="flex items-center space-x-1">
-                    <span className="text-slate-500 text-[11px]">Số câu:</span>
+                    <span className="text-mutedForeground text-[11px]">Số câu:</span>
                     <input
                       type="number"
                       min={0}
                       max={MAX_QUESTION_LIMITS.P1_MAX}
                       value={p1Count}
                       onChange={(e) => setP1Count(Math.min(MAX_QUESTION_LIMITS.P1_MAX, Math.max(0, parseInt(e.target.value, 10) || 0)))}
-                      className="w-16 px-2 py-1 bg-slate-50 border border-slate-200 rounded-2xl text-center font-bold font-mono"
+                      className="w-16 px-2 py-1 bg-surfaceMuted/60 border border-border rounded-2xl text-center font-bold font-mono"
                     />
                   </div>
                   <div className="flex items-center space-x-1">
-                    <span className="text-slate-500 text-[11px]">Tổng điểm:</span>
+                    <span className="text-mutedForeground text-[11px]">Tổng điểm:</span>
                     <input
                       type="number"
                       step={0.25}
                       min={0}
                       value={p1TotalScore}
                       onChange={(e) => setP1TotalScore(Math.max(0, parseFloat(e.target.value) || 0))}
-                      className="w-16 px-2 py-1 bg-slate-50 border border-slate-200 rounded-2xl text-center font-bold font-mono text-primary"
+                      className="w-16 px-2 py-1 bg-surfaceMuted/60 border border-border rounded-2xl text-center font-bold font-mono text-primary"
                     />
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-mutedForeground/80">
                       ({p1Count > 0 ? (p1TotalScore / p1Count).toFixed(3) : 0}đ/câu)
                     </span>
                   </div>
                 </div>
 
                 {/* PHẦN II CUSTOM */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-white p-2.5 rounded-2xl border border-slate-200 items-center">
-                  <span className="font-bold text-slate-700">Phần II (Đúng / Sai)</span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-surface p-2.5 rounded-2xl border border-border items-center">
+                  <span className="font-bold text-mutedForeground">Phần II (Đúng / Sai)</span>
                   <div className="flex items-center space-x-1">
-                    <span className="text-slate-500 text-[11px]">Số câu:</span>
+                    <span className="text-mutedForeground text-[11px]">Số câu:</span>
                     <input
                       type="number"
                       min={0}
                       max={MAX_QUESTION_LIMITS.P2_MAX}
                       value={p2Count}
                       onChange={(e) => setP2Count(Math.min(MAX_QUESTION_LIMITS.P2_MAX, Math.max(0, parseInt(e.target.value, 10) || 0)))}
-                      className="w-16 px-2 py-1 bg-slate-50 border border-slate-200 rounded-2xl text-center font-bold font-mono"
+                      className="w-16 px-2 py-1 bg-surfaceMuted/60 border border-border rounded-2xl text-center font-bold font-mono"
                     />
                   </div>
                   <div className="flex items-center space-x-1">
-                    <span className="text-slate-500 text-[11px]">Tổng điểm:</span>
+                    <span className="text-mutedForeground text-[11px]">Tổng điểm:</span>
                     <input
                       type="number"
                       step={0.25}
                       min={0}
                       value={p2TotalScore}
                       onChange={(e) => setP2TotalScore(Math.max(0, parseFloat(e.target.value) || 0))}
-                      className="w-16 px-2 py-1 bg-slate-50 border border-slate-200 rounded-2xl text-center font-bold font-mono text-primary"
+                      className="w-16 px-2 py-1 bg-surfaceMuted/60 border border-border rounded-2xl text-center font-bold font-mono text-primary"
                     />
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-mutedForeground/80">
                       ({p2Count > 0 ? (p2TotalScore / p2Count).toFixed(2) : 0}đ/câu)
                     </span>
                   </div>
                 </div>
 
                 {/* PHẦN III CUSTOM */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-white p-2.5 rounded-2xl border border-slate-200 items-center">
-                  <span className="font-bold text-slate-700">Phần III (Trả lời ngắn)</span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-surface p-2.5 rounded-2xl border border-border items-center">
+                  <span className="font-bold text-mutedForeground">Phần III (Trả lời ngắn)</span>
                   <div className="flex items-center space-x-1">
-                    <span className="text-slate-500 text-[11px]">Số câu:</span>
+                    <span className="text-mutedForeground text-[11px]">Số câu:</span>
                     <input
                       type="number"
                       min={0}
                       max={MAX_QUESTION_LIMITS.P3_MAX}
                       value={p3Count}
                       onChange={(e) => setP3Count(Math.min(MAX_QUESTION_LIMITS.P3_MAX, Math.max(0, parseInt(e.target.value, 10) || 0)))}
-                      className="w-16 px-2 py-1 bg-slate-50 border border-slate-200 rounded-2xl text-center font-bold font-mono"
+                      className="w-16 px-2 py-1 bg-surfaceMuted/60 border border-border rounded-2xl text-center font-bold font-mono"
                     />
                   </div>
                   <div className="flex items-center space-x-1">
-                    <span className="text-slate-500 text-[11px]">Tổng điểm:</span>
+                    <span className="text-mutedForeground text-[11px]">Tổng điểm:</span>
                     <input
                       type="number"
                       step={0.25}
                       min={0}
                       value={p3TotalScore}
                       onChange={(e) => setP3TotalScore(Math.max(0, parseFloat(e.target.value) || 0))}
-                      className="w-16 px-2 py-1 bg-slate-50 border border-slate-200 rounded-2xl text-center font-bold font-mono text-primary"
+                      className="w-16 px-2 py-1 bg-surfaceMuted/60 border border-border rounded-2xl text-center font-bold font-mono text-primary"
                     />
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-mutedForeground/80">
                       ({p3Count > 0 ? (p3TotalScore / p3Count).toFixed(3) : 0}đ/câu)
                     </span>
                   </div>
@@ -674,18 +674,18 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
           </div>
 
           {/* HÀNG 4: PHẠM VI GIAO ĐỀ (CÔNG KHAI / NỘI BỘ TRƯỜNG / RIÊNG TƯ THEO LỚP) */}
-          <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
+          <div className="p-3.5 bg-surfaceMuted/60 rounded-2xl border border-border space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold text-slate-800 flex items-center gap-1.5">
+              <span className="font-semibold text-foreground flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-primary" />
                 <span>Phạm vi giao đề</span>
               </span>
-              <div className="inline-flex flex-wrap rounded-full p-1 bg-white border border-slate-200 gap-1">
+              <div className="inline-flex flex-wrap rounded-full p-1 bg-surface border border-border gap-1">
                 <button
                   type="button"
                   onClick={() => setVisibility('public')}
                   className={`px-3 py-1.5 rounded-full font-semibold text-xs transition-colors flex items-center gap-1.5 ${
-                    visibility === 'public' ? 'bg-primary text-white' : 'text-slate-600 hover:text-slate-900'
+                    visibility === 'public' ? 'bg-primary text-primary-ink' : 'text-mutedForeground hover:text-foreground'
                   }`}
                 >
                   <Globe className="w-3.5 h-3.5" />
@@ -695,7 +695,7 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
                   type="button"
                   onClick={() => setVisibility('school')}
                   className={`px-3 py-1.5 rounded-full font-semibold text-xs transition-colors flex items-center gap-1.5 ${
-                    visibility === 'school' ? 'bg-primary text-white' : 'text-slate-600 hover:text-slate-900'
+                    visibility === 'school' ? 'bg-primary text-primary-ink' : 'text-mutedForeground hover:text-foreground'
                   }`}
                 >
                   <Building2 className="w-3.5 h-3.5" />
@@ -705,7 +705,7 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
                   type="button"
                   onClick={() => setVisibility('class')}
                   className={`px-3 py-1.5 rounded-full font-semibold text-xs transition-colors flex items-center gap-1.5 ${
-                    visibility === 'class' ? 'bg-primary text-white' : 'text-slate-600 hover:text-slate-900'
+                    visibility === 'class' ? 'bg-primary text-primary-ink' : 'text-mutedForeground hover:text-foreground'
                   }`}
                 >
                   <Lock className="w-3.5 h-3.5" />
@@ -715,8 +715,8 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
             </div>
 
             {visibility === 'school' && (
-              <div className="pt-2 border-t border-slate-200 space-y-1.5">
-                <span className="text-[11px] text-slate-600 block font-medium">
+              <div className="pt-2 border-t border-border space-y-1.5">
+                <span className="text-[11px] text-mutedForeground block font-medium">
                   Chỉ học sinh thuộc trường hoặc lớp của trường này mới thấy và làm được đề:
                 </span>
                 <SchoolCombobox
@@ -733,12 +733,12 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
             )}
 
             {isPrivate && (
-              <div className="pt-2 border-t border-gray-200/60 animate-in fade-in">
-                <span className="text-[11px] text-gray-500 block mb-1.5 font-semibold">
+              <div className="pt-2 border-t border-border animate-in fade-in">
+                <span className="text-[11px] text-mutedForeground block mb-1.5 font-semibold">
                   Chọn các lớp học được phép tham gia kỳ thi này:
                 </span>
                 {availableClassrooms.length === 0 ? (
-                  <p className="text-[11px] text-amber-700 italic">
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300 italic">
                     Bạn chưa tạo lớp học nào. Hãy tạo lớp học trước tại mục "Quản lý Lớp" trên thanh menu.
                   </p>
                 ) : (
@@ -749,7 +749,7 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
                         <label
                           key={cls.id}
                           className={`p-2.5 rounded-2xl border flex items-center space-x-2 cursor-pointer transition-all ${
-                            isChecked ? 'bg-blue-50 border-primary text-primary font-bold' : 'bg-white border-slate-200 text-slate-700'
+                            isChecked ? 'bg-primary-light border-primary text-primary font-bold' : 'bg-surface border-border text-mutedForeground'
                           }`}
                         >
                           <input
@@ -775,8 +775,8 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
           </div>
 
           {/* HÀNG 5: ĐẶT LỊCH MỞ / ĐÓNG ĐỀ */}
-          <div className="p-3 bg-gray-50 rounded-2xl border border-gray-200 space-y-2">
-            <label className="flex items-center space-x-2 cursor-pointer font-bold text-gray-800">
+          <div className="p-3 bg-surfaceMuted/60 rounded-2xl border border-border space-y-2">
+            <label className="flex items-center space-x-2 cursor-pointer font-bold text-foreground">
               <input
                 type="checkbox"
                 checked={hasTimeLimit}
@@ -789,21 +789,21 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
             {hasTimeLimit && (
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <div>
-                  <span className="text-[11px] text-gray-500 block mb-1">Thời điểm mở đề:</span>
+                  <span className="text-[11px] text-mutedForeground block mb-1">Thời điểm mở đề:</span>
                   <input
                     type="datetime-local"
                     value={startAt}
                     onChange={(e) => setStartAt(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-2xl"
+                    className="w-full px-3 py-2 bg-surface border border-border rounded-2xl"
                   />
                 </div>
                 <div>
-                  <span className="text-[11px] text-gray-500 block mb-1">Hạn chót đóng đề:</span>
+                  <span className="text-[11px] text-mutedForeground block mb-1">Hạn chót đóng đề:</span>
                   <input
                     type="datetime-local"
                     value={endAt}
                     onChange={(e) => setEndAt(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-2xl"
+                    className="w-full px-3 py-2 bg-surface border border-border rounded-2xl"
                   />
                 </div>
               </div>
@@ -812,14 +812,14 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
 
           {/* HÀNG 6: FILE ĐỀ THI PDF */}
           <div>
-            <label className="font-bold text-gray-700 block mb-1">File Đề thi PDF *</label>
+            <label className="font-bold text-mutedForeground block mb-1">File Đề thi PDF *</label>
             <div className="flex space-x-2">
               {pdfFile ? (
-                <div className="flex-1 flex items-center justify-between px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl">
+                <div className="flex-1 flex items-center justify-between px-3.5 py-2.5 bg-surfaceMuted/60 border border-border rounded-2xl">
                   <span className="truncate">
                     {pdfFile.name} ({(pdfFile.size / 1048576).toFixed(1)}MB) — sẽ lưu khi bấm "Tạo đề thi"
                   </span>
-                  <button type="button" onClick={handleClearPdfFile} className="text-slate-400 hover:text-rose-500 flex-shrink-0 ml-2">
+                  <button type="button" onClick={handleClearPdfFile} className="text-mutedForeground/80 hover:text-rose-500 flex-shrink-0 ml-2">
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -829,28 +829,28 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
                   placeholder="Dán link file PDF (Google Drive, URL) hoặc tải file..."
                   value={pdfUrl}
                   onChange={(e) => setPdfUrl(e.target.value)}
-                  className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-primary focus:bg-white"
+                  className="flex-1 px-3.5 py-2.5 bg-surfaceMuted/60 border border-border rounded-2xl focus:outline-none focus:border-primary focus:bg-surface"
                 />
               )}
-              <label className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2.5 rounded-full cursor-pointer flex items-center space-x-1.5 flex-shrink-0 transition-colors">
+              <label className="bg-surfaceMuted hover:bg-border text-mutedForeground font-semibold px-4 py-2.5 rounded-full cursor-pointer flex items-center space-x-1.5 flex-shrink-0 transition-colors">
                 <Upload className="w-3.5 h-3.5" />
                 <span>{isUploading ? (uploadStatus || 'Đang xử lý...') : 'Upload PDF'}</span>
                 <input type="file" accept="application/pdf" onChange={handlePdfUpload} className="hidden" />
               </label>
             </div>
-            <p className="text-[11px] text-gray-500 mt-1">
+            <p className="text-[11px] text-mutedForeground mt-1">
               Tối đa 100MB.
             </p>
           </div>
 
           {/* HÀNG 7: DÁN ĐÁP ÁN HÀNG LOẠT */}
-          <div className="border-t border-gray-100 pt-3">
+          <div className="border-t border-border/70 pt-3">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-extrabold text-sm text-gray-900">Thiết lập đáp án chuẩn</span>
+              <span className="font-extrabold text-sm text-foreground">Thiết lập đáp án chuẩn</span>
               <button
                 type="button"
                 onClick={() => setBatchMode(!batchMode)}
-                className="text-xs bg-emerald-50 text-primary-dark hover:bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-full font-bold flex items-center space-x-1 transition-all"
+                className="text-xs bg-emerald-500/12 text-primary-dark hover:bg-emerald-500/20 border border-emerald-500/35 px-3 py-1 rounded-full font-bold flex items-center space-x-1 transition-all"
               >
                 <ClipboardList className="w-3.5 h-3.5" />
                 <span>{batchMode ? 'Đóng chế độ dán nhanh' : 'Dán đáp án hàng loạt (1-Click)'}</span>
@@ -858,9 +858,9 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
             </div>
 
             {batchMode && (
-              <div className="p-3.5 bg-gray-50 border-2 border-dashed border-primary/50 rounded-2xl space-y-2.5 mb-4 animate-in fade-in">
+              <div className="p-3.5 bg-surfaceMuted/60 border-2 border-dashed border-primary/50 rounded-2xl space-y-2.5 mb-4 animate-in fade-in">
                 <div className="flex justify-between items-center">
-                  <span className="font-bold text-[11px] text-gray-700">Dán chuỗi đáp án từ Word / Excel / Text:</span>
+                  <span className="font-bold text-[11px] text-mutedForeground">Dán chuỗi đáp án từ Word / Excel / Text:</span>
                   <button
                     type="button"
                     onClick={handleFillSampleBatch}
@@ -877,7 +877,7 @@ PHẦN II: 1:DDDD 2:DDDD 3:DDDD 4:DDDD
 PHẦN III: 1:1,5 2:1.5 3:-1 4:-1 5:-1 6:-1`}
                   value={batchText}
                   onChange={(e) => setBatchText(e.target.value)}
-                  className="w-full p-3 text-[11px] font-mono bg-white border border-slate-200 rounded-2xl focus:outline-none focus:border-primary"
+                  className="w-full p-3 text-[11px] font-mono bg-surface border border-border rounded-2xl focus:outline-none focus:border-primary"
                 />
                 <div className="flex items-center justify-end">
                   <Button
@@ -888,7 +888,7 @@ PHẦN III: 1:1,5 2:1.5 3:-1 4:-1 5:-1 6:-1`}
                   </Button>
                 </div>
                 {batchFeedback && (
-                  <p className="text-[11px] text-emerald-800 font-semibold bg-emerald-50 p-2.5 rounded-2xl border border-emerald-200">
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 font-semibold bg-emerald-500/12 p-2.5 rounded-2xl border border-emerald-500/35">
                     {batchFeedback}
                   </p>
                 )}
@@ -899,12 +899,12 @@ PHẦN III: 1:1,5 2:1.5 3:-1 4:-1 5:-1 6:-1`}
             <div className="space-y-4">
               {/* PHẦN I */}
               {p1Count > 0 && (
-                <div className="p-3 bg-white border border-gray-200 rounded-2xl space-y-2">
+                <div className="p-3 bg-surface border border-border rounded-2xl space-y-2">
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-xs text-gray-800">
+                    <span className="font-bold text-xs text-foreground">
                       PHẦN I: Trắc nghiệm 4 lựa chọn ({p1Count} câu)
                     </span>
-                    <span className="text-xs text-gray-500 font-mono">
+                    <span className="text-xs text-mutedForeground font-mono">
                       Mỗi câu: {(p1TotalScore / (p1Count || 1)).toFixed(3)}đ (chia đều)
                     </span>
                   </div>
@@ -913,14 +913,14 @@ PHẦN III: 1:1,5 2:1.5 3:-1 4:-1 5:-1 6:-1`}
                       const val = answerKeys.part_1[q] || '';
                       return (
                         <div key={q} className={`flex items-center space-x-1 p-1.5 rounded-2xl border transition-all ${
-                          val ? 'bg-emerald-50/60 border-emerald-300' : 'bg-slate-50 border-slate-100'
+                          val ? 'bg-emerald-500/12 border-emerald-500/45' : 'bg-surfaceMuted/60 border-border/70'
                         }`}>
-                          <span className="text-[10px] font-bold text-slate-500 w-5">C{q}:</span>
+                          <span className="text-[10px] font-bold text-mutedForeground w-5">C{q}:</span>
                           <select
                             value={val}
                             onChange={(e) => updateKey('part_1', q, e.target.value)}
                             className={`w-full border rounded-full text-xs font-bold text-center py-0.5 focus:outline-none ${
-                              val ? 'bg-white border-primary text-primary' : 'bg-white border-slate-200 text-slate-500'
+                              val ? 'bg-surface border-primary text-primary' : 'bg-surface border-border text-mutedForeground'
                             }`}
                           >
                             <option value="">-</option>
@@ -938,31 +938,31 @@ PHẦN III: 1:1,5 2:1.5 3:-1 4:-1 5:-1 6:-1`}
 
               {/* PHẦN II */}
               {p2Count > 0 && (
-                <div className="p-3 bg-white border border-gray-200 rounded-2xl space-y-2">
+                <div className="p-3 bg-surface border border-border rounded-2xl space-y-2">
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-xs text-gray-800">
+                    <span className="font-bold text-xs text-foreground">
                       PHẦN II: Trắc nghiệm Đúng / Sai ({p2Count} câu)
                     </span>
-                    <span className="text-xs text-gray-500 font-mono">
+                    <span className="text-xs text-mutedForeground font-mono">
                       Mỗi câu: {(p2TotalScore / (p2Count || 1)).toFixed(2)}đ (Lũy tiến 10% - 25% - 50% - 100%)
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {Array.from({ length: p2Count }, (_, i) => i + 1).map(q => (
-                      <div key={q} className="bg-slate-50 p-2.5 rounded-2xl border border-slate-100 space-y-1">
-                        <span className="font-bold text-xs text-slate-700 block">Câu {q}:</span>
+                      <div key={q} className="bg-surfaceMuted/60 p-2.5 rounded-2xl border border-border/70 space-y-1">
+                        <span className="font-bold text-xs text-mutedForeground block">Câu {q}:</span>
                         <div className="grid grid-cols-4 gap-1">
                           {['a', 'b', 'c', 'd'].map(sub => {
                             const val = answerKeys.part_2[q]?.[sub];
                             return (
-                              <div key={sub} className="flex items-center justify-between bg-white px-1.5 py-1 rounded-full border border-slate-200 text-[10px]">
-                                <span className="font-bold text-slate-600">{sub}:</span>
+                              <div key={sub} className="flex items-center justify-between bg-surface px-1.5 py-1 rounded-full border border-border text-[10px]">
+                                <span className="font-bold text-mutedForeground">{sub}:</span>
                                 <div className="space-x-0.5">
                                   <button
                                     type="button"
                                     onClick={() => updateKey('part_2', q, true, sub)}
                                     className={`px-1.5 py-0.5 rounded-full font-bold transition-all ${
-                                      val === true ? 'bg-primary text-white shadow-xs' : 'text-slate-500 hover:bg-slate-100'
+                                      val === true ? 'bg-primary text-primary-ink shadow-xs' : 'text-mutedForeground hover:bg-surfaceMuted'
                                     }`}
                                   >
                                     Đ
@@ -971,7 +971,7 @@ PHẦN III: 1:1,5 2:1.5 3:-1 4:-1 5:-1 6:-1`}
                                     type="button"
                                     onClick={() => updateKey('part_2', q, false, sub)}
                                     className={`px-1.5 py-0.5 rounded-full font-bold transition-all ${
-                                      val === false ? 'bg-rose-500 text-white shadow-xs' : 'text-slate-500 hover:bg-slate-100'
+                                      val === false ? 'bg-rose-500 text-white shadow-xs' : 'text-mutedForeground hover:bg-surfaceMuted'
                                     }`}
                                   >
                                     S
@@ -989,12 +989,12 @@ PHẦN III: 1:1,5 2:1.5 3:-1 4:-1 5:-1 6:-1`}
 
               {/* PHẦN III */}
               {p3Count > 0 && (
-                <div className="p-3 bg-white border border-gray-200 rounded-2xl space-y-2">
+                <div className="p-3 bg-surface border border-border rounded-2xl space-y-2">
                   <div className="flex justify-between items-center">
-                    <span className="font-bold text-xs text-gray-800">
+                    <span className="font-bold text-xs text-foreground">
                       PHẦN III: Trả lời ngắn ({p3Count} câu)
                     </span>
-                    <span className="text-xs text-gray-500 font-mono">
+                    <span className="text-xs text-mutedForeground font-mono">
                       Mỗi câu: {(p3TotalScore / (p3Count || 1)).toFixed(3)}đ (chia đều)
                     </span>
                   </div>
@@ -1003,9 +1003,9 @@ PHẦN III: 1:1,5 2:1.5 3:-1 4:-1 5:-1 6:-1`}
                       const val = answerKeys.part_3[q] || '';
                       return (
                         <div key={q} className={`p-2 rounded-2xl border transition-all ${
-                          val ? 'bg-emerald-50/60 border-emerald-300' : 'bg-slate-50 border-slate-100'
+                          val ? 'bg-emerald-500/12 border-emerald-500/45' : 'bg-surfaceMuted/60 border-border/70'
                         }`}>
-                          <span className="text-[10px] font-bold text-slate-500 block">Câu {q}:</span>
+                          <span className="text-[10px] font-bold text-mutedForeground block">Câu {q}:</span>
                           <input
                             type="text"
                             inputMode="decimal"
@@ -1013,7 +1013,7 @@ PHẦN III: 1:1,5 2:1.5 3:-1 4:-1 5:-1 6:-1`}
                             placeholder="≤ 4"
                             value={val}
                             onChange={(e) => updateKey('part_3', q, e.target.value)}
-                            className="w-full mt-1 px-2 py-1 bg-white border border-slate-200 rounded-2xl text-xs font-mono text-center focus:outline-none focus:border-primary"
+                            className="w-full mt-1 px-2 py-1 bg-surface border border-border rounded-2xl text-xs font-mono text-center focus:outline-none focus:border-primary"
                           />
                         </div>
                       );

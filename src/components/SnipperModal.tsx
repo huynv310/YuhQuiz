@@ -180,16 +180,16 @@ export const SnipperModal: React.FC<Props> = ({ userId, tagHints = [], onClose, 
 
   return (
     <div className="fixed inset-0 z-50 yq-overlay flex items-center justify-center p-2 md:p-4" role="dialog" aria-modal="true" aria-label="Cắt câu hỏi từ PDF">
-      <div className="bg-white border border-slate-200 shadow-modal rounded-3xl w-full max-w-6xl h-[92vh] flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
-          <h2 className="font-heading font-bold text-base flex items-center gap-2 text-slate-900">
+      <div className="yq-dialog-panel bg-surface border border-border shadow-modal rounded-[27px] w-full max-w-6xl h-[92vh] flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border/70">
+          <h2 className="font-heading font-bold text-base flex items-center gap-2 text-foreground">
             <Scissors className="w-4 h-4 text-primary" /> Cắt câu hỏi từ PDF
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
+            className="w-8 h-8 rounded-full bg-surfaceMuted hover:bg-border flex items-center justify-center text-mutedForeground transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -197,22 +197,22 @@ export const SnipperModal: React.FC<Props> = ({ userId, tagHints = [], onClose, 
 
         <div className="flex-1 min-h-0 grid md:grid-cols-[1fr_340px]">
           {/* Vùng PDF */}
-          <div className="min-h-0 flex flex-col border-r border-slate-100">
-            <div className="flex flex-wrap items-center gap-2 p-2.5 border-b border-slate-100 bg-slate-50 text-sm">
-              <label className="px-3.5 py-1.5 rounded-full bg-primary hover:bg-primary-dark text-white font-semibold text-xs cursor-pointer flex items-center gap-1.5 transition-colors">
+          <div className="min-h-0 flex flex-col border-r border-border/70">
+            <div className="flex flex-wrap items-center gap-2 p-2.5 border-b border-border/70 bg-surfaceMuted/60 text-sm">
+              <label className="px-3.5 py-1.5 rounded-full bg-primary hover:bg-primary-dark text-primary-ink font-semibold text-xs cursor-pointer flex items-center gap-1.5 transition-colors">
                 <Upload className="w-4 h-4" /> Chọn PDF
                 <input type="file" accept="application/pdf" className="hidden"
                   onChange={e => e.target.files?.[0] && loadFile(e.target.files[0])} />
               </label>
               {pageCount > 0 && (
                 <>
-                  <button type="button" disabled={pageNum <= 1} onClick={() => setPageNum(p => p - 1)} className="p-1.5 border border-slate-200 bg-white rounded-full disabled:opacity-40"><ChevronLeft className="w-4 h-4" /></button>
-                  <span className="text-xs font-medium text-slate-600 tabular-nums">Trang {pageNum}/{pageCount}</span>
-                  <button type="button" disabled={pageNum >= pageCount} onClick={() => setPageNum(p => p + 1)} className="p-1.5 border border-slate-200 bg-white rounded-full disabled:opacity-40"><ChevronRight className="w-4 h-4" /></button>
+                  <button type="button" disabled={pageNum <= 1} onClick={() => setPageNum(p => p - 1)} className="p-1.5 border border-border bg-surface rounded-full disabled:opacity-40"><ChevronLeft className="w-4 h-4" /></button>
+                  <span className="text-xs font-medium text-mutedForeground tabular-nums">Trang {pageNum}/{pageCount}</span>
+                  <button type="button" disabled={pageNum >= pageCount} onClick={() => setPageNum(p => p + 1)} className="p-1.5 border border-border bg-surface rounded-full disabled:opacity-40"><ChevronRight className="w-4 h-4" /></button>
                   <button
                     type="button"
                     onClick={() => setStitchMode(s => !s)}
-                    className={`px-3 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-1 ${stitchMode ? 'bg-amber-100 border-amber-400 text-amber-800' : 'bg-white border-slate-200 text-slate-700'}`}
+                    className={`px-3 py-1.5 rounded-full border text-xs font-semibold flex items-center gap-1 ${stitchMode ? 'bg-amber-500/15 border-amber-400 text-amber-800 dark:text-amber-300' : 'bg-surface border-border text-mutedForeground'}`}
                   >
                     <Layers className="w-3.5 h-3.5" /> Stitch {stitchMode ? 'BẬT' : 'tắt'}
                   </button>
@@ -224,10 +224,10 @@ export const SnipperModal: React.FC<Props> = ({ userId, tagHints = [], onClose, 
                 </>
               )}
             </div>
-            <div className="flex-1 overflow-auto bg-slate-200 p-2">
+            <div className="flex-1 overflow-auto bg-border p-2">
               {loading && <p className="p-4 text-sm">Đang đọc PDF…</p>}
               {!pageCount && !loading && (
-                <p className="p-4 text-sm text-slate-500">
+                <p className="p-4 text-sm text-mutedForeground">
                   Chọn file PDF, sau đó kéo chuột (hoặc ngón tay) để khoanh vùng một câu hỏi. Câu bị đứt trang: bật
                   Stitch, khoanh vùng cuối trang trước, sang trang sau khoanh tiếp rồi bấm "Ghép".
                 </p>
@@ -252,52 +252,52 @@ export const SnipperModal: React.FC<Props> = ({ userId, tagHints = [], onClose, 
           {/* Form */}
           <div className="overflow-auto p-4 space-y-3 text-sm">
             {stitchMode && pieces.length > 0 && (
-              <p className="text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl p-2.5 text-xs">Đã có {pieces.length} vùng chờ ghép.</p>
+              <p className="text-amber-700 dark:text-amber-300 bg-amber-500/12 border border-amber-500/35 rounded-2xl p-2.5 text-xs">Đã có {pieces.length} vùng chờ ghép.</p>
             )}
             {previewUrl ? (
-              <img src={previewUrl} alt="Xem trước câu hỏi" className="w-full border border-slate-200 rounded-2xl" />
+              <img src={previewUrl} alt="Xem trước câu hỏi" className="w-full border border-border rounded-2xl" />
             ) : (
-              <div className="h-24 border-2 border-dashed border-slate-200 rounded-2xl flex items-center justify-center text-slate-400 text-xs">Chưa có vùng cắt</div>
+              <div className="h-24 border-2 border-dashed border-border rounded-2xl flex items-center justify-center text-mutedForeground/80 text-xs">Chưa có vùng cắt</div>
             )}
             <div className="grid grid-cols-2 gap-2">
-              <label className="block text-xs font-semibold text-slate-700">Môn
-                <select value={subject} onChange={e => setSubject(e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-2.5 py-2 text-sm font-normal">
+              <label className="block text-xs font-semibold text-mutedForeground">Môn
+                <select value={subject} onChange={e => setSubject(e.target.value)} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-sm font-normal">
                   {Object.keys(SUBJECT_PRESETS).map(s => <option key={s}>{s}</option>)}
                 </select>
               </label>
-              <label className="block text-xs font-semibold text-slate-700">Khối lớp *
-                <select value={grade} onChange={e => setGrade(e.target.value ? Number(e.target.value) : '')} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-2.5 py-2 text-sm font-normal">
+              <label className="block text-xs font-semibold text-mutedForeground">Khối lớp *
+                <select value={grade} onChange={e => setGrade(e.target.value ? Number(e.target.value) : '')} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-sm font-normal">
                   <option value="">— Chọn khối —</option>
                   {GRADES.map(g => <option key={g} value={g}>Khối {g}</option>)}
                 </select>
               </label>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <label className="block text-xs font-semibold text-slate-700">Mức độ
-                <select value={difficulty} onChange={e => setDifficulty(Number(e.target.value))} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-2.5 py-2 text-sm font-normal">
+              <label className="block text-xs font-semibold text-mutedForeground">Mức độ
+                <select value={difficulty} onChange={e => setDifficulty(Number(e.target.value))} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-sm font-normal">
                   {[1, 2, 3, 4].map(d => <option key={d} value={d}>{DIFFICULTY_LABELS[d]}</option>)}
                 </select>
               </label>
-              <label className="block text-xs font-semibold text-slate-700">Dạng câu
-                <select value={part} onChange={e => setPart(Number(e.target.value) as 1 | 2 | 3)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-2.5 py-2 text-sm font-normal">
+              <label className="block text-xs font-semibold text-mutedForeground">Dạng câu
+                <select value={part} onChange={e => setPart(Number(e.target.value) as 1 | 2 | 3)} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-sm font-normal">
                   <option value={1}>Phần I · 4 lựa chọn</option>
                   <option value={2}>Phần II · Đúng/Sai</option>
                   <option value={3}>Phần III · Trả lời ngắn</option>
                 </select>
               </label>
             </div>
-            <div className="block text-xs font-semibold text-slate-700">
+            <div className="block text-xs font-semibold text-mutedForeground">
               <span>Đáp án đúng</span>
               {part === 1 && (
-                <select value={correctKey} onChange={e => setCorrectKey(e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-2.5 py-2 text-sm font-normal">
+                <select value={correctKey} onChange={e => setCorrectKey(e.target.value)} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-sm font-normal">
                   {['A', 'B', 'C', 'D'].map(k => <option key={k}>{k}</option>)}
                 </select>
               )}
               {part === 2 && (
                 <div className="mt-1 grid grid-cols-4 gap-2">
                   {['a', 'b', 'c', 'd'].map((sub, i) => (
-                    <label key={sub} className="text-xs text-slate-500">Ý {sub}
-                      <select value={p2Key[i]} onChange={e => setP2Key(p2Key.slice(0, i) + e.target.value + p2Key.slice(i + 1))} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-1.5 py-2 text-sm text-slate-900">
+                    <label key={sub} className="text-xs text-mutedForeground">Ý {sub}
+                      <select value={p2Key[i]} onChange={e => setP2Key(p2Key.slice(0, i) + e.target.value + p2Key.slice(i + 1))} className="w-full bg-surfaceMuted/60 border border-border rounded-2xl px-1.5 py-2 text-sm text-foreground">
                         <option value="T">Đúng</option>
                         <option value="F">Sai</option>
                       </select>
@@ -306,15 +306,15 @@ export const SnipperModal: React.FC<Props> = ({ userId, tagHints = [], onClose, 
                 </div>
               )}
               {part === 3 && (
-                <input value={p3Key} onChange={e => setP3Key(e.target.value)} inputMode="decimal" placeholder="vd: 12 hoặc -1,5" className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-sm font-normal" />
+                <input value={p3Key} onChange={e => setP3Key(e.target.value)} inputMode="decimal" placeholder="vd: 12 hoặc -1,5" className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-3 py-2 text-sm font-normal" />
               )}
             </div>
-            <div className="block text-xs font-semibold text-slate-700">
+            <div className="block text-xs font-semibold text-mutedForeground">
               <label htmlFor="sn-tags">Hashtag chủ đề (vd: #tích-phân #diện-tích)</label>
-              <input id="sn-tags" value={tags} onChange={e => setTags(e.target.value)} placeholder="#đạo-hàm #cực-trị" className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-sm font-normal" />
+              <input id="sn-tags" value={tags} onChange={e => setTags(e.target.value)} placeholder="#đạo-hàm #cực-trị" className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-3 py-2 text-sm font-normal" />
               {parsedTags.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">{parsedTags.map(t => <span key={t} className="chip chip-primary">#{t}</span>)}</div>}
               {tagHints.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-1 items-center text-xs text-slate-500">
+                <div className="mt-1.5 flex flex-wrap gap-1 items-center text-xs text-mutedForeground">
                   Đã dùng:
                   {tagHints.slice(0, 12).map(t => <button type="button" key={t} onClick={() => addTag(t)} className="chip chip-muted hover:bg-primary-light">#{t}</button>)}
                 </div>
@@ -329,24 +329,24 @@ export const SnipperModal: React.FC<Props> = ({ userId, tagHints = [], onClose, 
                           if (imgs.length) { e.preventDefault(); addSolutionFiles(imgs); }
                         }}
                         placeholder="Gõ lời giải, hoặc dán (Ctrl+V) ảnh chụp lời giải vào đây"
-                        className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-sm font-normal" />
+                        className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-3 py-2 text-sm font-normal" />
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 <label className={`btn btn-secondary !py-1.5 ${solBusy || solFiles.length >= MAX_SOLUTION_FILES ? 'opacity-50 pointer-events-none' : ''}`}>
                   <Paperclip className="w-4 h-4" /> {solBusy ? 'Đang tải…' : 'Đính kèm ảnh / PDF'}
                   <input type="file" multiple accept="image/*,application/pdf" className="hidden"
                          onChange={e => { addSolutionFiles(Array.from(e.target.files || [])); e.target.value = ''; }} />
                 </label>
-                <span className="text-xs text-slate-500">Tối đa {MAX_SOLUTION_FILES} tệp · ảnh tự nén WebP · PDF ≤ 2 MB</span>
+                <span className="text-xs text-mutedForeground">Tối đa {MAX_SOLUTION_FILES} tệp · ảnh tự nén WebP · PDF ≤ 2 MB</span>
               </div>
               {solFiles.length > 0 && (
                 <ul className="mt-2 grid grid-cols-2 gap-2">
                   {solFiles.map(f => (
-                    <li key={f.path} className="border border-slate-200 rounded-2xl p-1.5 bg-slate-50 flex items-center gap-2 text-xs">
+                    <li key={f.path} className="border border-border rounded-2xl p-1.5 bg-surfaceMuted/60 flex items-center gap-2 text-xs">
                       {f.type === 'image'
                         ? <img src={getQuestionImageUrl(f.path)} alt="" className="w-10 h-10 object-cover rounded-xl" />
                         : <FileText className="w-10 h-10 text-rose-500 shrink-0" />}
                       <span className="truncate flex-1" title={f.name}>{f.name}</span>
-                      <button type="button" aria-label="Bỏ tệp" onClick={() => setSolFiles(prev => prev.filter(x => x.path !== f.path))} className="text-slate-400 hover:text-rose-600"><X className="w-4 h-4" /></button>
+                      <button type="button" aria-label="Bỏ tệp" onClick={() => setSolFiles(prev => prev.filter(x => x.path !== f.path))} className="text-mutedForeground/80 hover:text-rose-600"><X className="w-4 h-4" /></button>
                     </li>
                   ))}
                 </ul>
@@ -356,7 +356,7 @@ export const SnipperModal: React.FC<Props> = ({ userId, tagHints = [], onClose, 
               <input type="checkbox" checked={practice} onChange={e => setPractice(e.target.checked)} />
               Cho phép học sinh luyện tập câu này (kèm đáp án và lời giải sau khi kiểm tra)
             </label>
-            {error && <p className="text-rose-600 text-xs font-medium bg-rose-50 border border-rose-200 rounded-2xl px-3 py-2">{error}</p>}
+            {error && <p className="text-rose-600 dark:text-rose-400 text-xs font-medium bg-rose-500/12 border border-rose-500/35 rounded-2xl px-3 py-2">{error}</p>}
             <Button onClick={save} loading={saving} className="w-full" leftIcon={!saving ? <Save className="w-4 h-4" /> : undefined}>
               {saving ? 'Đang lưu…' : 'Lưu vào Kho bài tập'}
             </Button>          </div>

@@ -213,34 +213,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   return (
     <div className="fixed inset-0 yq-overlay z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={isSignUp ? 'Đăng ký tài khoản YuhQuiz' : 'Đăng nhập hệ thống'}>
-      <div className="bg-white border border-slate-200 rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-modal relative max-h-[95vh] overflow-y-auto font-sans text-slate-900">
+      <div className="yq-dialog-panel bg-[var(--yq-surface-glass)] backdrop-blur-xl border border-border rounded-[27px] max-w-lg w-full p-6 md:p-8 shadow-modal relative max-h-[95vh] overflow-y-auto font-sans text-foreground">
         <button
           type="button"
           onClick={onClose}
           aria-label="Đóng"
-          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
+          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-surfaceMuted hover:bg-border/70 flex items-center justify-center text-mutedForeground hover:text-foreground transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* HEADER */}
         <div className="flex items-center space-x-3 mb-5">
-          <div className="w-11 h-11 rounded-2xl bg-primary flex items-center justify-center text-white font-bold flex-shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-primary flex items-center justify-center text-primary-ink font-bold flex-shrink-0">
             {role === 'teacher' ? <ShieldCheck className="w-6 h-6" /> : <GraduationCap className="w-6 h-6" />}
           </div>
           <div>
-            <h3 className="font-heading font-bold text-base md:text-lg text-slate-900 leading-tight">
+            <h3 className="font-heading font-bold text-base md:text-lg text-foreground leading-tight">
               {isSignUp ? 'Đăng ký tài khoản YuhQuiz' : 'Đăng nhập hệ thống'}
             </h3>
-            <p className="text-xs text-slate-500">
-              Nền tảng thi thử &amp; quản lý lớp học chuẩn THPT Quốc Gia
+            <p className="text-xs text-mutedForeground mt-0.5">
+              Nền tảng thi thử &amp; quản lý lớp học chuẩn tốt nghiệp THPT
             </p>
           </div>
         </div>
 
         {/* THÔNG BÁO LỖI */}
         {errorMsg && (
-          <div role="alert" className="mb-4 p-3 bg-rose-50 border border-rose-200 rounded-2xl flex items-start space-x-2 text-xs text-rose-700">
+          <div role="alert" className="mb-4 p-3 bg-destructive/10 border border-destructive/35 rounded-2xl flex items-start space-x-2 text-xs text-destructive">
             <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
@@ -248,10 +248,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* BẢNG THÔNG BÁO ĐĂNG KÝ THÀNH CÔNG */}
         {signupSuccessMsg ? (
-          <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-2xl text-center space-y-3">
-            <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-            <h4 className="font-bold text-sm text-emerald-900">Đăng ký thành công!</h4>
-            <p className="text-xs text-slate-600 leading-relaxed">
+          <div className="p-5 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-center space-y-3">
+            <CheckCircle2 className="w-10 h-10 text-success mx-auto" />
+            <h4 className="font-bold text-sm text-foreground">Đăng ký thành công!</h4>
+            <p className="text-xs text-mutedForeground leading-relaxed">
               {signupSuccessMsg}
             </p>
             <button
@@ -270,15 +270,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {/* CHỌN VAI TRÒ KHI ĐĂNG KÝ */}
             {isSignUp && (
               <div>
-                <label className="font-semibold text-slate-700 block mb-1.5">Bạn là *</label>
+                <label className="font-semibold text-mutedForeground block mb-1.5">Bạn là *</label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setRole('student')}
                     className={`py-2.5 px-3 rounded-full border font-semibold flex items-center justify-center space-x-2 transition-colors ${
                       role === 'student'
-                        ? 'border-primary bg-blue-50 text-blue-700'
-                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                        ? 'border-accent bg-primary-light text-primary'
+                        : 'border-border text-mutedForeground hover:bg-surfaceMuted'
                     }`}
                   >
                     <GraduationCap className="w-4 h-4" />
@@ -289,8 +289,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     onClick={() => setRole('teacher')}
                     className={`py-2.5 px-3 rounded-full border font-semibold flex items-center justify-center space-x-2 transition-colors ${
                       role === 'teacher'
-                        ? 'border-primary bg-blue-50 text-blue-700'
-                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                        ? 'border-accent bg-primary-light text-primary'
+                        : 'border-border text-mutedForeground hover:bg-surfaceMuted'
                     }`}
                   >
                     <ShieldCheck className="w-4 h-4" />
@@ -305,31 +305,31 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="font-bold text-gray-700 block mb-1">Họ và tên *</label>
+                    <label className="font-semibold text-mutedForeground block mb-1">Họ và tên *</label>
                     <div className="relative">
-                      <User className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+                      <User className="w-4 h-4 text-mutedForeground absolute left-3 top-2.5" />
                       <input
                         type="text"
                         required
                         placeholder="VD: Nguyễn Văn A"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-2xl focus:border-primary focus:bg-white focus:outline-none transition-all"
+                        className="field pl-9 pr-3 py-2 text-xs"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="font-bold text-gray-700 block mb-1">Số điện thoại *</label>
+                    <label className="font-semibold text-mutedForeground block mb-1">Số điện thoại *</label>
                     <div className="relative">
-                      <Phone className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+                      <Phone className="w-4 h-4 text-mutedForeground absolute left-3 top-2.5" />
                       <input
                         type="tel"
                         required
                         placeholder="VD: 0912345678"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-2xl focus:border-primary focus:bg-white focus:outline-none transition-all"
+                        className="field pl-9 pr-3 py-2 text-xs"
                       />
                     </div>
                   </div>
@@ -337,21 +337,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="font-bold text-gray-700 block mb-1">Ngày sinh *</label>
+                    <label className="font-semibold text-mutedForeground block mb-1">Ngày sinh *</label>
                     <div className="relative">
-                      <Calendar className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+                      <Calendar className="w-4 h-4 text-mutedForeground absolute left-3 top-2.5" />
                       <input
                         type="date"
                         required
                         value={dob}
                         onChange={(e) => setDob(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-2xl focus:border-primary focus:bg-white focus:outline-none transition-all"
+                        className="field pl-9 pr-3 py-2 text-xs"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="font-bold text-gray-700 block mb-1">Trường học *</label>
+                    <label className="font-semibold text-mutedForeground block mb-1">Trường học *</label>
                     <SchoolCombobox
                       value={school}
                       onChange={(name) => setSchool(name)}
@@ -366,16 +366,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             {/* EMAIL */}
             <div>
-              <label className="font-bold text-gray-700 block mb-1">Email *</label>
+              <label className="font-semibold text-mutedForeground block mb-1">Email *</label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+                <Mail className="w-4 h-4 text-mutedForeground absolute left-3 top-2.5" />
                 <input
                   type="email"
                   required
                   placeholder="name@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-2xl focus:border-primary focus:bg-white focus:outline-none transition-all"
+                  className="field pl-9 pr-3 py-2 text-xs"
                 />
               </div>
             </div>
@@ -383,7 +383,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {/* MẬT KHẨU */}
             <div>
               <div className="flex justify-between items-center mb-1">
-                <label className="font-bold text-gray-700">Mật khẩu *</label>
+                <label className="font-semibold text-mutedForeground">Mật khẩu *</label>
                 {isSignUp && password && (
                   <span className={`text-[10px] font-bold ${strength.text}`}>
                     Độ mạnh: {strength.level}
@@ -391,18 +391,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 )}
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+                <Lock className="w-4 h-4 text-mutedForeground absolute left-3 top-2.5" />
                 <input
                   type="password"
                   required
                   placeholder={isSignUp ? "Tối thiểu 8 ký tự (hoa, thường, số, ký tự đặc biệt)" : "Nhập mật khẩu"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-2xl focus:border-primary focus:bg-white focus:outline-none transition-all"
+                  className="field pl-9 pr-3 py-2 text-xs"
                 />
               </div>
               {isSignUp && password && (
-                <div className="w-full h-1 bg-gray-200 rounded-full mt-1.5 overflow-hidden">
+                <div className="w-full h-1 bg-surfaceMuted rounded-full mt-1.5 overflow-hidden">
                   <div className={`h-full ${strength.color} ${strength.width} transition-all duration-300`} />
                 </div>
               )}
@@ -411,24 +411,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {/* XÁC NHẬN MẬT KHẨU */}
             {isSignUp && (
               <div>
-                <label className="font-bold text-gray-700 block mb-1">Xác nhận lại mật khẩu *</label>
+                <label className="font-semibold text-mutedForeground block mb-1">Xác nhận lại mật khẩu *</label>
                 <div className="relative">
-                  <KeyRound className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
+                  <KeyRound className="w-4 h-4 text-mutedForeground absolute left-3 top-2.5" />
                   <input
                     type="password"
                     required
                     placeholder="Nhập lại mật khẩu giống bên trên"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className={`w-full pl-9 pr-3 py-2 bg-slate-50 border rounded-2xl focus:outline-none transition-all ${
+                    className={`field pl-9 pr-3 py-2 text-xs ${
                       confirmPassword && password !== confirmPassword
-                        ? 'border-rose-300 focus:border-rose-500'
-                        : 'border-gray-200 focus:border-primary focus:bg-white'
+                        ? 'border-destructive focus:border-destructive'
+                        : ''
                     }`}
                   />
                 </div>
                 {confirmPassword && password !== confirmPassword && (
-                  <p className="text-[10px] text-rose-600 mt-1 font-medium">Mật khẩu xác nhận chưa khớp.</p>
+                  <p className="text-[10px] text-destructive mt-1 font-medium">Mật khẩu xác nhận chưa khớp.</p>
                 )}
               </div>
             )}
@@ -467,10 +467,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <>
             <div className="relative my-4">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-200" />
+                <div className="w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="px-3 bg-white text-slate-400 font-medium text-[11px]">Hoặc</span>
+                <span className="px-3 bg-surface text-mutedForeground font-medium text-[11px] rounded-full">Hoặc</span>
               </div>
             </div>
 
@@ -489,7 +489,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <span>Đăng nhập nhanh với Google</span>
             </button>
 
-            <div className="mt-4 text-center text-xs text-gray-500">
+            <div className="mt-4 text-center text-xs text-mutedForeground">
               {isSignUp ? (
                 <p>
                   Đã có tài khoản?{' '}

@@ -122,21 +122,21 @@ export const QrScannerModal: React.FC<Props> = ({ onClose, onDetect }) => {
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center yq-overlay p-4" role="dialog" aria-modal="true" aria-label="Quét mã QR">
-      <div className="yq-dialog-panel bg-white border border-slate-200 rounded-3xl max-w-sm w-full p-5 shadow-modal relative text-center">
+      <div className="yq-dialog-panel bg-surface border border-border rounded-3xl max-w-sm w-full p-5 shadow-modal relative text-center">
         <button
           type="button"
           onClick={onClose}
           aria-label="Đóng"
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
+          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-surfaceMuted hover:bg-border flex items-center justify-center text-mutedForeground transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
-        <h3 className="font-heading font-bold text-lg text-slate-900 mb-3 flex items-center justify-center gap-2">
+        <h3 className="font-heading font-bold text-lg text-foreground mb-3 flex items-center justify-center gap-2">
           <Camera className="w-5 h-5" /> Quét mã QR
         </h3>
 
         {cameraError ? (
-          <p className="text-xs text-rose-600 py-8">{cameraError}</p>
+          <p className="text-xs text-rose-600 dark:text-rose-400 py-8">{cameraError}</p>
         ) : (
           <div className="relative rounded-2xl overflow-hidden bg-black aspect-square">
             <video ref={videoRef} muted playsInline className="w-full h-full object-cover" />
@@ -145,19 +145,19 @@ export const QrScannerModal: React.FC<Props> = ({ onClose, onDetect }) => {
         )}
 
         {warning && (
-          <div role="alert" className="mt-3 p-2.5 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-2 text-xs text-rose-700 text-left">
+          <div role="alert" className="mt-3 p-2.5 bg-rose-500/12 border border-rose-500/35 rounded-2xl flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300 text-left">
             <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <span>{warning}</span>
           </div>
         )}
         {timedOut && !warning && (
-          <div className="mt-3 p-2.5 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-2 text-xs text-amber-800 text-left">
+          <div className="mt-3 p-2.5 bg-amber-500/12 border border-amber-500/35 rounded-2xl flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300 text-left">
             <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <span>Chưa tìm thấy mã QR sau 30 giây. Hãy đưa mã lại gần camera hơn, hoặc chọn ảnh/nhập mã thủ công.</span>
           </div>
         )}
 
-        <p className="text-xs text-slate-500 mt-3">Đưa mã QR vào khung hình để tự động nhận diện</p>
+        <p className="text-xs text-mutedForeground mt-3">Đưa mã QR vào khung hình để tự động nhận diện</p>
 
         <label className="mt-3 btn btn-secondary btn-sm cursor-pointer">
           <ImageUp className="w-4 h-4" />

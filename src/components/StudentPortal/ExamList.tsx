@@ -64,7 +64,7 @@ function getExamTimeState(ex: any, nowMs: number): {
     return {
       state: 'ended',
       label: 'Đã đóng',
-      tone: 'bg-slate-100 text-slate-600 border-slate-200',
+      tone: 'bg-surfaceMuted text-mutedForeground border-border',
       sortRank: 3,
       urgencyMs: Number.MAX_SAFE_INTEGER,
     };
@@ -80,7 +80,7 @@ function getExamTimeState(ex: any, nowMs: number): {
     return {
       state: 'upcoming',
       label: `Mở ${timeStr}`,
-      tone: 'bg-amber-50 text-amber-800 border-amber-200',
+      tone: 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/35',
       sortRank: 2,
       urgencyMs: startMs - nowMs,
     };
@@ -98,8 +98,8 @@ function getExamTimeState(ex: any, nowMs: number): {
       label: remainLabel,
       tone:
         diffMin <= 180
-          ? 'bg-rose-50 text-rose-700 border-rose-200'
-          : 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/35'
+          : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35',
       sortRank: 0,
       urgencyMs: endMs - nowMs,
     };
@@ -107,7 +107,7 @@ function getExamTimeState(ex: any, nowMs: number): {
   return {
     state: 'always',
     label: 'Mở tự do',
-    tone: 'bg-blue-50 text-blue-700 border-blue-200',
+    tone: 'bg-primary-light text-primary border-accent/35',
     sortRank: 1,
     urgencyMs: Number.MAX_SAFE_INTEGER - 1,
   };
@@ -411,12 +411,12 @@ export const ExamList: React.FC<ExamListProps> = ({
       {/* 1. COMPACT STUDENT HEADER BANNER (2 chỉ số + 1 nút vào lớp, không blob gradient) */}
       <Card padding="md" className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-12 h-12 rounded-full bg-primary text-white font-heading font-bold text-lg flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-full bg-primary text-primary-ink font-heading font-bold text-lg flex items-center justify-center shrink-0">
             {displayInitial}
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-heading font-bold text-lg sm:text-xl text-slate-900 truncate">
+              <h1 className="font-heading font-bold text-lg sm:text-xl text-foreground truncate">
                 {displayFullName}
               </h1>
               <Badge tone="neutral">Học sinh</Badge>
@@ -424,22 +424,22 @@ export const ExamList: React.FC<ExamListProps> = ({
                 <RankBadge tier={rank.rank_tier} size={22} className="!gap-1 text-xs" />
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 mt-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-mutedForeground mt-1">
               <span className="inline-flex items-center gap-1">
-                <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                <Building2 className="w-3.5 h-3.5 text-mutedForeground/80" />
                 <span>{displaySchool}</span>
               </span>
               {isStudentAccount && profile?.user_code && (
                 <>
                   <span>·</span>
-                  <span className="font-mono tabular-nums text-slate-600">{profile.user_code}</span>
+                  <span className="font-mono tabular-nums text-mutedForeground">{profile.user_code}</span>
                 </>
               )}
               {rank?.role === 'student' && rank?.position && (
                 <>
                   <span>·</span>
                   <span className="tabular-nums">
-                    Hạng <strong className="text-slate-700">#{rank.position}</strong>
+                    Hạng <strong className="text-mutedForeground">#{rank.position}</strong>
                   </span>
                 </>
               )}
@@ -449,17 +449,17 @@ export const ExamList: React.FC<ExamListProps> = ({
 
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
           <div className="grid grid-cols-2 gap-2 flex-1 sm:flex-none">
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2 text-center">
-              <span className="text-[11px] font-medium text-slate-500 block">
+            <div className="bg-surfaceMuted/60 border border-border rounded-2xl px-3.5 py-2 text-center">
+              <span className="text-[11px] font-medium text-mutedForeground block">
                 {selectedClassName ? `Điểm TB ${selectedClassName}` : 'Điểm TB tích lũy'}
               </span>
-              <span className="text-lg font-bold text-slate-900 font-mono tabular-nums">
+              <span className="text-lg font-bold text-foreground font-mono tabular-nums">
                 {classAvgScore}
               </span>
             </div>
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2 text-center">
-              <span className="text-[11px] font-medium text-slate-500 block">Bài đã nộp</span>
-              <span className="text-lg font-bold text-slate-900 font-mono tabular-nums">
+            <div className="bg-surfaceMuted/60 border border-border rounded-2xl px-3.5 py-2 text-center">
+              <span className="text-[11px] font-medium text-mutedForeground block">Bài đã nộp</span>
+              <span className="text-lg font-bold text-foreground font-mono tabular-nums">
                 {completedSubs.length}
               </span>
             </div>
@@ -495,7 +495,7 @@ export const ExamList: React.FC<ExamListProps> = ({
             {/* Quick Exam Code Bar */}
             <form onSubmit={handleQuickExamSubmit} className="flex items-center gap-2 w-full lg:w-auto">
               <div className="relative flex-1 lg:w-64">
-                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <KeyRound className="w-4 h-4 text-mutedForeground/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={quickCode}
@@ -528,14 +528,14 @@ export const ExamList: React.FC<ExamListProps> = ({
           {/* Class Pills inside 'Cần làm' */}
           {scopeTab === 'todo' && contextClasses.length > 0 && (
             <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-              <span className="font-medium text-slate-500 shrink-0">Lớp của tôi:</span>
+              <span className="font-medium text-mutedForeground shrink-0">Lớp của tôi:</span>
               <button
                 type="button"
                 onClick={() => setSelectedClassTab('all')}
                 className={`px-3.5 py-1.5 rounded-full font-medium whitespace-nowrap border transition-colors ${
                   selectedClassTab === 'all'
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    ? 'bg-primary text-primary-ink border-primary'
+                    : 'bg-surface text-mutedForeground border-border hover:bg-surfaceMuted'
                 }`}
               >
                 Tất cả lớp
@@ -547,8 +547,8 @@ export const ExamList: React.FC<ExamListProps> = ({
                   onClick={() => setSelectedClassTab(cls.id)}
                   className={`px-3.5 py-1.5 rounded-full font-medium whitespace-nowrap border transition-colors ${
                     selectedClassTab === cls.id
-                      ? 'bg-primary text-white border-primary'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                      ? 'bg-primary text-primary-ink border-primary'
+                      : 'bg-surface text-mutedForeground border-border hover:bg-surfaceMuted'
                   }`}
                 >
                   {cls.name} · {cls.subject}
@@ -603,8 +603,8 @@ export const ExamList: React.FC<ExamListProps> = ({
                   onClick={() => setExamSubject('all')}
                   className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors ${
                     examSubject === 'all'
-                      ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-primary-light text-primary border-accent/35 font-semibold'
+                      : 'bg-surfaceMuted/60 text-mutedForeground border-border hover:bg-surfaceMuted'
                   }`}
                 >
                   Tất cả ({subjectCounts.reduce((sum, [, c]) => sum + c, 0)})
@@ -616,8 +616,8 @@ export const ExamList: React.FC<ExamListProps> = ({
                     onClick={() => setExamSubject(examSubject === sub ? 'all' : sub)}
                     className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors flex items-center gap-1.5 ${
                       examSubject === sub
-                        ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                        ? 'bg-primary-light text-primary border-accent/35 font-semibold'
+                        : 'bg-surfaceMuted/60 text-mutedForeground border-border hover:bg-surfaceMuted'
                     }`}
                   >
                     <span
@@ -625,7 +625,7 @@ export const ExamList: React.FC<ExamListProps> = ({
                       style={{ background: SUBJECT_PRESETS[sub]?.color || '#64748B' }}
                     />
                     <span>{sub}</span>
-                    <span className="font-mono tabular-nums text-slate-400">{cnt}</span>
+                    <span className="font-mono tabular-nums text-mutedForeground/80">{cnt}</span>
                   </button>
                 ))}
               </div>
@@ -636,18 +636,18 @@ export const ExamList: React.FC<ExamListProps> = ({
           {isLoading ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="bg-white rounded-3xl border border-slate-200 shadow-card p-5 h-44 animate-pulse" />
+                <div key={i} className="bg-surface rounded-3xl border border-border shadow-card p-5 h-44 animate-pulse" />
               ))}
             </div>
           ) : visibleExams.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center space-y-3">
+            <div className="bg-surface rounded-3xl border border-dashed border-border p-8 text-center space-y-3">
               {scopeTab === 'todo' && todoExams.length === 0 && !hasActiveFilters ? (
                 <>
-                  <Users className="w-9 h-9 text-slate-300 mx-auto" />
-                  <h3 className="font-heading font-bold text-base text-slate-800">
+                  <Users className="w-9 h-9 text-mutedForeground/60 mx-auto" />
+                  <h3 className="font-heading font-bold text-base text-foreground">
                     Chưa có bài thi riêng từ Lớp hoặc Trường
                   </h3>
-                  <p className="text-sm text-slate-500 max-w-md mx-auto">
+                  <p className="text-sm text-mutedForeground max-w-md mx-auto">
                     Tham gia lớp bằng mã của giáo viên để nhận bài kiểm tra, hoặc luyện tập với {publicPoolExams.length} đề công khai.
                   </p>
                   <div className="flex flex-wrap justify-center gap-2 pt-1">
@@ -672,7 +672,7 @@ export const ExamList: React.FC<ExamListProps> = ({
                 </>
               ) : (
                 <>
-                  <p className="text-sm font-medium text-slate-700">
+                  <p className="text-sm font-medium text-mutedForeground">
                     Không tìm thấy kỳ thi nào khớp bộ lọc hiện tại.
                   </p>
                   {hasActiveFilters && (
@@ -701,7 +701,7 @@ export const ExamList: React.FC<ExamListProps> = ({
                   return (
                     <article
                       key={ex.id}
-                      className="bg-white rounded-3xl border border-slate-200 shadow-card hover:border-slate-300 transition-colors p-4 sm:p-5 flex flex-col justify-between gap-4"
+                      className="bg-surface rounded-3xl border border-border shadow-card hover:border-accent/60 transition-colors p-4 sm:p-5 flex flex-col justify-between gap-4"
                     >
                       {/* Tier 1: Status & Origin */}
                       <div className="space-y-2.5">
@@ -713,25 +713,25 @@ export const ExamList: React.FC<ExamListProps> = ({
                             <span>{timeInfo.label}</span>
                           </span>
 
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-full max-w-[230px] truncate">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-mutedForeground bg-surfaceMuted border border-border px-2.5 py-1 rounded-full max-w-[230px] truncate">
                             {ex.is_private ? (
-                              <Lock className="w-3 h-3 shrink-0 text-slate-500" />
+                              <Lock className="w-3 h-3 shrink-0 text-mutedForeground" />
                             ) : ex.visibility === 'school' ? (
-                              <Building2 className="w-3 h-3 shrink-0 text-slate-500" />
+                              <Building2 className="w-3 h-3 shrink-0 text-mutedForeground" />
                             ) : (
-                              <Globe className="w-3 h-3 shrink-0 text-slate-500" />
+                              <Globe className="w-3 h-3 shrink-0 text-mutedForeground" />
                             )}
                             <span className="truncate">{originText}</span>
                           </span>
                         </div>
 
                         {/* Tier 2: Title & Tabular Metadata */}
-                        <h3 className="font-heading font-bold text-base text-slate-900 leading-snug line-clamp-2">
+                        <h3 className="font-heading font-bold text-base text-foreground leading-snug line-clamp-2">
                           {ex.title}
                         </h3>
 
-                        <p className="text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-1 tabular-nums">
-                          <span className="font-semibold text-slate-700">{ex.subject}</span>
+                        <p className="text-xs text-mutedForeground flex flex-wrap items-center gap-x-1.5 gap-y-1 tabular-nums">
+                          <span className="font-semibold text-mutedForeground">{ex.subject}</span>
                           {ex.grade && (
                             <>
                               <span>·</span>
@@ -753,19 +753,19 @@ export const ExamList: React.FC<ExamListProps> = ({
                           {ex.short_id && (
                             <>
                               <span>·</span>
-                              <span className="font-mono text-slate-600">#{ex.short_id}</span>
+                              <span className="font-mono text-mutedForeground">#{ex.short_id}</span>
                             </>
                           )}
                         </p>
                       </div>
 
                       {/* Tier 3: Personal Status & Primary CTA */}
-                      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                      <div className="pt-3 border-t border-border/70 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-3">
                           <button
                             type="button"
                             onClick={() => setSelectedLeaderboardExam(ex)}
-                            className="text-xs text-slate-600 hover:text-primary font-medium inline-flex items-center gap-1"
+                            className="text-xs text-mutedForeground hover:text-primary font-medium inline-flex items-center gap-1"
                           >
                             <Trophy className="w-3.5 h-3.5 text-amber-500" />
                             <span>Top 20%</span>
@@ -774,7 +774,7 @@ export const ExamList: React.FC<ExamListProps> = ({
                           {subRecord ? (
                             <Badge tone="success">Đã nộp: {subRecord.score}đ</Badge>
                           ) : (
-                            <span className="text-xs text-slate-400">Chưa làm</span>
+                            <span className="text-xs text-mutedForeground/80">Chưa làm</span>
                           )}
                         </div>
 
@@ -791,7 +791,7 @@ export const ExamList: React.FC<ExamListProps> = ({
                               </button>
                             )}
                             {ex.allow_multiple_attempts === false ? (
-                              <span className="text-xs text-slate-400 px-2">Chỉ làm 1 lần</span>
+                              <span className="text-xs text-mutedForeground/80 px-2">Chỉ làm 1 lần</span>
                             ) : (
                               <button
                                 type="button"
@@ -841,10 +841,10 @@ export const ExamList: React.FC<ExamListProps> = ({
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="font-heading font-bold text-lg text-slate-900">
+              <h2 className="font-heading font-bold text-lg text-foreground">
                 Lớp học của tôi ({contextClasses.length})
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-mutedForeground">
                 Chọn một lớp để xem bài kiểm tra và bảng điểm riêng của lớp đó.
               </p>
             </div>
@@ -861,10 +861,10 @@ export const ExamList: React.FC<ExamListProps> = ({
           </div>
 
           {contextClasses.length === 0 ? (
-            <div className="bg-white p-8 rounded-3xl border border-dashed border-slate-300 text-center space-y-3">
-              <Users className="w-10 h-10 text-slate-300 mx-auto" />
-              <p className="text-sm font-semibold text-slate-800">Bạn chưa tham gia lớp học nào</p>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+            <div className="bg-surface p-8 rounded-3xl border border-dashed border-border text-center space-y-3">
+              <Users className="w-10 h-10 text-mutedForeground/60 mx-auto" />
+              <p className="text-sm font-semibold text-foreground">Bạn chưa tham gia lớp học nào</p>
+              <p className="text-xs text-mutedForeground max-w-sm mx-auto">
                 Nhận mã lớp 6 ký tự từ giáo viên hoặc quét mã QR để vào lớp và làm bài giao riêng.
               </p>
               <Button onClick={() => setIsJoinClassOpen(true)} leftIcon={<Plus className="w-4 h-4" />}>
@@ -882,20 +882,20 @@ export const ExamList: React.FC<ExamListProps> = ({
                     setScopeTab('todo');
                     navigate('/student/exams');
                   }}
-                  className="text-left bg-white p-5 rounded-3xl border border-slate-200 shadow-card hover:border-primary transition-colors space-y-3"
+                  className="text-left bg-surface p-5 rounded-3xl border border-border shadow-card hover:border-primary transition-colors space-y-3"
                 >
                   <div className="flex justify-between items-start gap-2">
-                    <span className="font-heading font-bold text-base text-slate-900 truncate">
+                    <span className="font-heading font-bold text-base text-foreground truncate">
                       {cls.name}
                     </span>
                     <Badge tone="primary">{cls.subject}</Badge>
                   </div>
-                  <p className="text-xs text-slate-500 truncate">
+                  <p className="text-xs text-mutedForeground truncate">
                     {canonicalSchoolName(cls.school) || 'Trường THPT'}
                   </p>
-                  <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <span className="font-mono text-slate-500">
-                      Mã lớp: <strong className="text-slate-800">{cls.class_code}</strong>
+                  <div className="pt-2.5 border-t border-border/70 flex items-center justify-between text-xs">
+                    <span className="font-mono text-mutedForeground">
+                      Mã lớp: <strong className="text-foreground">{cls.class_code}</strong>
                     </span>
                     <span className="text-primary font-semibold inline-flex items-center gap-1">
                       <span>Xem đề</span>
@@ -920,14 +920,14 @@ export const ExamList: React.FC<ExamListProps> = ({
           />
           <Card padding="md">
             <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
-              <h2 className="font-heading font-bold text-base text-slate-900">
+              <h2 className="font-heading font-bold text-base text-foreground">
                 {selectedClassName ? `Lịch sử bài làm lớp ${selectedClassName}` : 'Toàn bộ lịch sử làm bài'}
               </h2>
               <Badge tone="success">Đã hoàn thành: {completedSubs.length} bài</Badge>
             </div>
 
             {completedSubs.length === 0 ? (
-              <p className="text-sm text-slate-500 text-center py-8">
+              <p className="text-sm text-mutedForeground text-center py-8">
                 {selectedClassName
                   ? `Bạn chưa có bài nộp nào thuộc lớp ${selectedClassName}.`
                   : 'Bạn chưa nộp bài thi nào.'}
@@ -939,12 +939,12 @@ export const ExamList: React.FC<ExamListProps> = ({
                   return (
                     <div
                       key={sub.id}
-                      className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                      className="bg-surfaceMuted/60 p-3.5 rounded-2xl border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                     >
                       <div className="min-w-0">
-                        <span className="font-bold text-sm text-slate-900 block truncate">{title}</span>
-                        <span className="text-slate-500 tabular-nums">
-                          Lớp: <strong className="text-slate-700">{sub.class_name}</strong> · Nộp lúc{' '}
+                        <span className="font-bold text-sm text-foreground block truncate">{title}</span>
+                        <span className="text-mutedForeground tabular-nums">
+                          Lớp: <strong className="text-mutedForeground">{sub.class_name}</strong> · Nộp lúc{' '}
                           {new Date(sub.submitted_at || sub.started_at).toLocaleString('vi-VN')}
                         </span>
                       </div>
@@ -1001,7 +1001,7 @@ export const ExamList: React.FC<ExamListProps> = ({
                           </button>
                         )}
                         {exportErrors[sub.id] && (
-                          <p className="text-[11px] text-rose-600">{exportErrors[sub.id]}</p>
+                          <p className="text-[11px] text-rose-600 dark:text-rose-400">{exportErrors[sub.id]}</p>
                         )}
                       </div>
                     </div>

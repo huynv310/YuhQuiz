@@ -79,10 +79,10 @@ export const QuestionBank: React.FC<Props> = ({ currentUser }) => {
   return (
     <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="font-heading text-xl font-bold text-slate-900 flex items-center gap-2">
-          <Database className="w-5 h-5 text-slate-500" />
+        <h2 className="font-heading text-xl font-bold text-foreground flex items-center gap-2">
+          <Database className="w-5 h-5 text-mutedForeground" />
           <span>Kho bài tập</span>
-          <span className="text-sm font-mono tabular-nums font-normal text-slate-500">({rows.length} câu)</span>
+          <span className="text-sm font-mono tabular-nums font-normal text-mutedForeground">({rows.length} câu)</span>
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" onClick={() => setShowAutoGen(true)} disabled={rows.length === 0} leftIcon={<Shuffle className="w-4 h-4" />}>
@@ -120,10 +120,10 @@ export const QuestionBank: React.FC<Props> = ({ currentUser }) => {
       </Card>
 
       {loading ? (
-        <Card className="p-8 text-center text-slate-500 text-sm">Đang tải…</Card>
+        <Card className="p-8 text-center text-mutedForeground text-sm">Đang tải…</Card>
       ) : visible.length === 0 ? (
-        <Card className="border-dashed !border-slate-300 p-8 text-center space-y-3">
-          <p className="text-slate-600 text-sm">Chưa có câu hỏi nào phù hợp. Bấm &ldquo;Cắt câu hỏi từ PDF&rdquo; để bắt đầu.</p>
+        <Card className="border-dashed !border-border p-8 text-center space-y-3">
+          <p className="text-mutedForeground text-sm">Chưa có câu hỏi nào phù hợp. Bấm &ldquo;Cắt câu hỏi từ PDF&rdquo; để bắt đầu.</p>
           <div className="flex justify-center">
             <Button onClick={() => setShowSnipper(true)} disabled={!userId} leftIcon={<Plus className="w-4 h-4" />}>
               Cắt câu hỏi từ PDF
@@ -134,14 +134,14 @@ export const QuestionBank: React.FC<Props> = ({ currentUser }) => {
         <div className="space-y-6">
           {groups.map(([sub, list]) => (
             <section key={sub}>
-              <h3 className="flex items-center gap-2 mb-3 font-heading font-bold text-slate-900">
+              <h3 className="flex items-center gap-2 mb-3 font-heading font-bold text-foreground">
                 <span>{sub}</span>
                 <Badge tone="neutral">{list.length} câu</Badge>
               </h3>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {list.map(q => (
                   <Card key={q.id} padding="sm" className="space-y-2.5">
-                    <img src={getQuestionImageUrl(q.content_image_url)} alt="" loading="lazy" className="w-full rounded-2xl border border-slate-200" />
+                    <img src={getQuestionImageUrl(q.content_image_url)} alt="" loading="lazy" className="w-full rounded-2xl border border-border" />
                     <div className="flex flex-wrap items-center gap-1.5 text-xs">
                       <Badge tone="success">{q.subject} · Khối {q.grade}</Badge>
                       {(q.topic_tags || []).map((t: string) => <Badge key={t} tone="primary">#{t}</Badge>)}
@@ -150,8 +150,8 @@ export const QuestionBank: React.FC<Props> = ({ currentUser }) => {
                       <Badge tone="primary">Đáp án {formatKey(q)}</Badge>
                       {q.author_id === userId && (
                         <span className="ml-auto flex items-center gap-1.5">
-                          <button type="button" onClick={() => setEditing(q)} aria-label="Sửa câu hỏi" title="Sửa câu hỏi" className="p-1.5 rounded-full hover:bg-blue-50 text-primary"><Pencil className="w-4 h-4" /></button>
-                          <button type="button" onClick={() => setDeleteTargetId(q.id)} aria-label="Xóa câu hỏi" title="Xóa" className="p-1.5 rounded-full hover:bg-rose-50 text-rose-500"><Trash2 className="w-4 h-4" /></button>
+                          <button type="button" onClick={() => setEditing(q)} aria-label="Sửa câu hỏi" title="Sửa câu hỏi" className="p-1.5 rounded-full hover:bg-primary-light text-primary"><Pencil className="w-4 h-4" /></button>
+                          <button type="button" onClick={() => setDeleteTargetId(q.id)} aria-label="Xóa câu hỏi" title="Xóa" className="p-1.5 rounded-full hover:bg-rose-500/15 text-rose-500"><Trash2 className="w-4 h-4" /></button>
                         </span>
                       )}
                     </div>

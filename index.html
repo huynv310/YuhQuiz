@@ -3,9 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>YuhQuiz - Khảo Thí & Luyện Thi THPT QG</title>
+    <title>YuhQuiz - Khảo Thí & Luyện Thi Tốt Nghiệp THPT</title>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <meta name="theme-color" content="#2563EB" />
+    <meta name="theme-color" content="#004646" />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('yq_theme_pref') || 'light';
+          var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var theme = dark ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.dataset.theme = theme;
+          root.classList.toggle('dark', dark);
+          root.style.colorScheme = theme;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#092F35' : '#004646');
+        } catch (e) {}
+      })();
+    </script>
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

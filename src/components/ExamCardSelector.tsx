@@ -26,9 +26,9 @@ export const ExamCardSelector: React.FC<ExamCardSelectorProps> = ({
 
   if (exams.length === 0) {
     return (
-      <div className="bg-gray-50 border border-dashed border-gray-200 rounded-2xl p-8 text-center text-gray-400 text-xs">
+      <div className="bg-surfaceMuted/60 border border-dashed border-border rounded-2xl p-8 text-center text-mutedForeground/80 text-xs">
         <p>Hiện chưa có kỳ thi nào được mở công khai trên hệ thống.</p>
-        <p className="text-[11px] mt-1 text-gray-400">Học sinh vui lòng đăng nhập để xem bài tập được giao theo lớp.</p>
+        <p className="text-[11px] mt-1 text-mutedForeground/80">Học sinh vui lòng đăng nhập để xem bài tập được giao theo lớp.</p>
       </div>
     );
   }
@@ -45,13 +45,13 @@ export const ExamCardSelector: React.FC<ExamCardSelectorProps> = ({
         const isOpen = !isNotStarted && !isExpired;
 
         const preset = SUBJECT_PRESETS[ex.subject];
-        const badgeColor = preset?.badge || 'bg-gray-100 text-gray-700 border-gray-200';
+        const badgeColor = preset?.badge || 'bg-surfaceMuted text-mutedForeground border-border';
 
-        let cardStyle = 'bg-white/60 border-white/70 hover:border-primary/40 cursor-pointer';
+        let cardStyle = 'bg-[var(--yq-surface-glass)] border-border hover:border-accent cursor-pointer';
         if (!isOpen) {
-          cardStyle = 'opacity-60 cursor-not-allowed bg-gray-50 border-gray-200';
+          cardStyle = 'opacity-60 cursor-not-allowed bg-surfaceMuted/60 border-border';
         } else if (isSelected) {
-          cardStyle = 'bg-white border-primary shadow-md ring-2 ring-primary/60';
+          cardStyle = 'bg-surface border-primary shadow-md ring-2 ring-primary/60';
         }
 
         return (
@@ -70,47 +70,47 @@ export const ExamCardSelector: React.FC<ExamCardSelectorProps> = ({
 
                 {/* GHI RÕ THÔNG TIN PUBLIC HOẶC BÀI TẬP LỚP CHỐNG BỊ BÈ/CHÈN CHỮ */}
                 {ex.is_private ? (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 flex items-center space-x-0.5 whitespace-nowrap flex-shrink-0">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary-light text-primary border border-accent/35 flex items-center space-x-0.5 whitespace-nowrap flex-shrink-0">
                     <Lock className="w-2.5 h-2.5 inline mr-0.5 flex-shrink-0" />
                     <span className="whitespace-nowrap">Bài tập lớp</span>
                   </span>
                 ) : (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-primary-dark border border-emerald-200 flex items-center space-x-0.5 whitespace-nowrap flex-shrink-0">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/12 text-primary-dark border border-emerald-500/35 flex items-center space-x-0.5 whitespace-nowrap flex-shrink-0">
                     <Globe className="w-2.5 h-2.5 inline mr-0.5 flex-shrink-0" />
                     <span className="whitespace-nowrap">Công khai</span>
                   </span>
                 )}
               </div>
 
-              <div className="flex items-center space-x-1 text-xs text-gray-500 font-mono whitespace-nowrap flex-shrink-0">
-                <Clock className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+              <div className="flex items-center space-x-1 text-xs text-mutedForeground font-mono whitespace-nowrap flex-shrink-0">
+                <Clock className="w-3.5 h-3.5 text-mutedForeground/80 flex-shrink-0" />
                 <span className="whitespace-nowrap">{ex.duration_minutes} phút</span>
               </div>
             </div>
 
-            <h4 className="font-extrabold text-sm text-gray-900 leading-snug mb-2">
+            <h4 className="font-extrabold text-sm text-foreground leading-snug mb-2">
               {ex.title}
             </h4>
 
-            <div className="flex items-center justify-between text-[11px] text-gray-500 pt-2.5 border-t border-gray-100">
+            <div className="flex items-center justify-between text-[11px] text-mutedForeground pt-2.5 border-t border-border/70">
               <div className="flex items-center space-x-1 truncate max-w-[180px]">
-                <User className="w-3 h-3 text-gray-400 flex-shrink-0" />
-                <span className="truncate">Giao bởi: <b className="text-gray-700">{ex.teacher_name || 'Giáo viên'}</b></span>
+                <User className="w-3 h-3 text-mutedForeground/80 flex-shrink-0" />
+                <span className="truncate">Giao bởi: <b className="text-mutedForeground">{ex.teacher_name || 'Giáo viên'}</b></span>
               </div>
 
               <div>
                 {isNotStarted ? (
-                  <span className="inline-flex items-center space-x-1 text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full font-bold text-[10px] border border-amber-200">
+                  <span className="inline-flex items-center space-x-1 text-amber-800 dark:text-amber-300 bg-amber-500/12 px-2 py-0.5 rounded-full font-bold text-[10px] border border-amber-500/35">
                     <Lock className="w-2.5 h-2.5" />
                     <span>Mở: {formatDateTime(ex.start_at)}</span>
                   </span>
                 ) : isExpired ? (
-                  <span className="inline-flex items-center space-x-1 text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full font-bold text-[10px] border border-rose-200">
+                  <span className="inline-flex items-center space-x-1 text-rose-700 dark:text-rose-300 bg-rose-500/12 px-2 py-0.5 rounded-full font-bold text-[10px] border border-rose-500/35">
                     <AlertCircle className="w-2.5 h-2.5" />
                     <span>Đã đóng: {formatDateTime(ex.end_at)}</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center space-x-1 text-primary-dark bg-emerald-50 px-2 py-0.5 rounded-full font-bold text-[10px] border border-emerald-200">
+                  <span className="inline-flex items-center space-x-1 text-primary-dark bg-emerald-500/12 px-2 py-0.5 rounded-full font-bold text-[10px] border border-emerald-500/35">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                     <span>Đang mở</span>
                   </span>
@@ -119,8 +119,8 @@ export const ExamCardSelector: React.FC<ExamCardSelectorProps> = ({
             </div>
 
             {isOpen && endDate && (
-              <div className="mt-2 text-[10px] text-gray-400 flex items-center space-x-1 font-medium">
-                <Calendar className="w-3 h-3 text-gray-400" />
+              <div className="mt-2 text-[10px] text-mutedForeground/80 flex items-center space-x-1 font-medium">
+                <Calendar className="w-3 h-3 text-mutedForeground/80" />
                 <span>Hạn chót: {formatDateTime(ex.end_at)}</span>
               </div>
             )}

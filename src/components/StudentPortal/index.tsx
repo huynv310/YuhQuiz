@@ -38,12 +38,12 @@ const RoadmapNotice: React.FC<{
 }> = ({ icon: Icon, title, description }) => (
   <div className="max-w-2xl mx-auto px-4 py-12">
     <Card padding="lg" className="text-center space-y-4">
-      <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center mx-auto">
+      <div className="w-12 h-12 rounded-2xl bg-surfaceMuted text-mutedForeground flex items-center justify-center mx-auto">
         <Icon className="w-6 h-6" />
       </div>
       <Badge tone="neutral">Sắp ra mắt</Badge>
-      <h2 className="font-heading text-xl font-bold text-slate-900">{title}</h2>
-      <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">{description}</p>
+      <h2 className="font-heading text-xl font-bold text-foreground">{title}</h2>
+      <p className="text-sm text-mutedForeground max-w-md mx-auto leading-relaxed">{description}</p>
       <div className="pt-2 flex flex-wrap justify-center gap-2">
         <Link to="/student/exams" className="btn btn-primary">
           <span>Về danh sách thi</span>

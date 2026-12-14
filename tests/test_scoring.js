@@ -1,4 +1,4 @@
-// Unit Test Suite for THPTQG 2025 Scoring Engine
+// Unit Test Suite for Tốt nghiệp THPT 2025 Scoring Engine
 import assert from 'assert';
 
 // Ported scoring logic for standalone Node testing
@@ -99,7 +99,7 @@ function calculateExamScore(answers, keys, config) {
 }
 
 // ====================== TEST SUITE ======================
-console.log('--- BẮT ĐẦU KIỂM THỬ BỘ THUẬT TOÁN CHẤM ĐIỂM THPTQG 2025 ---');
+console.log('--- BẮT ĐẦU KIỂM THỬ BỘ THUẬT TOÁN CHẤM ĐIỂM TỐT NGHIỆP THPT 2025 ---');
 
 // Test 1: Chuẩn hóa đáp án Part 3
 console.log('Test 1: Kiểm thử chuẩn hóa đáp số Phần III...');

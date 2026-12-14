@@ -115,7 +115,7 @@ export const ExamPrepScreen: React.FC<Props> = ({ examKey, currentUser, profile,
 
       <main className="max-w-3xl mx-auto px-4 py-8 space-y-6">
         <div data-reveal className="space-y-2">
-          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary-light text-primary border border-accent/35 text-xs font-semibold">
             <Hash className="w-3 h-3" /> Mã đề {exam.short_id}
           </span>
           <h1 className="font-heading text-2xl sm:text-3xl font-bold leading-tight">{exam.title}</h1>

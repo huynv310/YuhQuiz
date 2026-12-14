@@ -147,7 +147,7 @@ export const AutoGenExamModal: React.FC<Props> = ({ questions, currentUser, onCl
     >
       <div className="space-y-4 text-sm">
         {doneId ? (
-          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800">
+          <div className="p-4 rounded-2xl bg-emerald-500/12 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300">
             <p className="font-semibold">
               Đã tạo đề thi thành công (Mã đề: <span className="font-mono font-bold">{doneId}</span>). Đề đã được ghép file PDF chuẩn để xem và in ấn trong tab "Kho đề thi".
             </p>
@@ -155,53 +155,53 @@ export const AutoGenExamModal: React.FC<Props> = ({ questions, currentUser, onCl
         ) : (
           <>
             <div className="grid grid-cols-2 sm:grid-cols-[1fr_140px_120px_100px] gap-2.5">
-              <label className="col-span-2 sm:col-span-1 text-xs font-semibold text-slate-700">
+              <label className="col-span-2 sm:col-span-1 text-xs font-semibold text-mutedForeground">
                 Tên đề
-                <input value={title} onChange={e => setTitle(e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2 text-sm font-normal focus:outline-none focus:border-primary focus:bg-white" />
+                <input value={title} onChange={e => setTitle(e.target.value)} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-3.5 py-2 text-sm font-normal focus:outline-none focus:border-primary focus:bg-surface" />
               </label>
-              <label className="text-xs font-semibold text-slate-700">
+              <label className="text-xs font-semibold text-mutedForeground">
                 Môn
-                <select value={subject} onChange={e => setSubject(e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-sm font-normal focus:outline-none focus:border-primary">
+                <select value={subject} onChange={e => setSubject(e.target.value)} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-3 py-2 text-sm font-normal focus:outline-none focus:border-primary">
                   {Object.keys(SUBJECT_PRESETS).map(s => <option key={s}>{s}</option>)}
                 </select>
               </label>
-              <label className="text-xs font-semibold text-slate-700">
+              <label className="text-xs font-semibold text-mutedForeground">
                 Khối *
-                <select value={grade} onChange={e => setGrade(e.target.value ? Number(e.target.value) : '')} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-sm font-normal focus:outline-none focus:border-primary">
+                <select value={grade} onChange={e => setGrade(e.target.value ? Number(e.target.value) : '')} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-3 py-2 text-sm font-normal focus:outline-none focus:border-primary">
                   <option value="">— Chọn —</option>
                   {GRADES.map(g => <option key={g} value={g}>Khối {g}</option>)}
                 </select>
               </label>
-              <label className="text-xs font-semibold text-slate-700">
+              <label className="text-xs font-semibold text-mutedForeground">
                 Phút
-                <input type="number" min={1} value={duration} onChange={e => setDuration(Number(e.target.value) || 1)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-sm font-normal focus:outline-none focus:border-primary" />
+                <input type="number" min={1} value={duration} onChange={e => setDuration(Number(e.target.value) || 1)} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-3 py-2 text-sm font-normal focus:outline-none focus:border-primary" />
               </label>
             </div>
 
             <div className="space-y-2.5">
               {rows.map((r, i) => (
                 <div key={i} className="grid grid-cols-[95px_1fr_135px_80px_auto] gap-2 items-center">
-                  <select value={r.part} onChange={e => update(i, { part: Number(e.target.value) as Part })} className="bg-slate-50 border border-slate-200 rounded-2xl px-2.5 py-2 text-xs">
+                  <select value={r.part} onChange={e => update(i, { part: Number(e.target.value) as Part })} className="bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-xs">
                     <option value={1}>Phần I</option><option value={2}>Phần II</option><option value={3}>Phần III</option>
                   </select>
-                  <select value={r.tag} onChange={e => update(i, { tag: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-2xl px-2.5 py-2 text-xs">
+                  <select value={r.tag} onChange={e => update(i, { tag: e.target.value })} className="bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-xs">
                     <option value="">Mọi #tag</option>
                     {tags.map(c => <option key={c} value={c}>#{c}</option>)}
                   </select>
-                  <select value={r.difficulty} onChange={e => update(i, { difficulty: Number(e.target.value) })} className="bg-slate-50 border border-slate-200 rounded-2xl px-2.5 py-2 text-xs">
+                  <select value={r.difficulty} onChange={e => update(i, { difficulty: Number(e.target.value) })} className="bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-xs">
                     {[1, 2, 3, 4].map(d => <option key={d} value={d}>{DIFFICULTY_LABELS[d]}</option>)}
                   </select>
-                  <input type="number" min={1} max={100} value={r.count} onChange={e => update(i, { count: Math.min(100, Math.max(1, Number(e.target.value) || 1)) })} className="bg-slate-50 border border-slate-200 rounded-2xl px-2.5 py-2 text-xs text-center font-mono" />
+                  <input type="number" min={1} max={100} value={r.count} onChange={e => update(i, { count: Math.min(100, Math.max(1, Number(e.target.value) || 1)) })} className="bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-xs text-center font-mono" />
                   <button
                     type="button"
                     onClick={() => setRows(prev => prev.filter((_, idx) => idx !== i))}
                     disabled={rows.length === 1}
                     aria-label="Xóa dòng"
-                    className="w-8 h-8 rounded-full hover:bg-rose-50 text-rose-500 flex items-center justify-center disabled:opacity-30"
+                    className="w-8 h-8 rounded-full hover:bg-rose-500/15 text-rose-500 flex items-center justify-center disabled:opacity-30"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
-                  <p className="col-span-5 -mt-1 text-xs text-slate-400 pl-1">Kho có {available(r)} câu phù hợp</p>
+                  <p className="col-span-5 -mt-1 text-xs text-mutedForeground/80 pl-1">Kho có {available(r)} câu phù hợp</p>
                 </div>
               ))}
               <Button
@@ -214,9 +214,9 @@ export const AutoGenExamModal: React.FC<Props> = ({ questions, currentUser, onCl
               </Button>
             </div>
 
-            {error && <p className="text-rose-600 text-xs font-semibold bg-rose-50 border border-rose-200 rounded-2xl px-3.5 py-2">{error}</p>}
+            {error && <p className="text-rose-600 dark:text-rose-400 text-xs font-semibold bg-rose-500/12 border border-rose-500/35 rounded-2xl px-3.5 py-2">{error}</p>}
             {busy && progressMsg && (
-              <div className="flex items-center gap-2 text-xs text-blue-700 bg-blue-50 border border-blue-200 p-3 rounded-2xl">
+              <div className="flex items-center gap-2 text-xs text-primary bg-primary-light border border-accent/35 p-3 rounded-2xl">
                 <Loader2 className="w-4 h-4 animate-spin text-primary flex-shrink-0" />
                 <span>{progressMsg}</span>
               </div>

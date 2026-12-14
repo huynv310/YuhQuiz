@@ -49,29 +49,29 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       {children}
       <div
         aria-live="polite"
-        className="fixed bottom-20 md:bottom-5 right-4 left-4 md:left-auto z-[70] flex flex-col gap-2 md:w-96 pointer-events-none"
+        className="fixed bottom-20 md:bottom-5 right-4 left-4 md:left-auto z-[70] flex flex-col gap-2.5 md:w-96 pointer-events-none"
       >
         {items.map((t) => {
           const style =
             t.tone === 'success'
-              ? 'border-emerald-200 bg-white text-slate-900'
+              ? 'border-emerald-500/35 text-foreground'
               : t.tone === 'error'
-                ? 'border-rose-200 bg-white text-rose-900'
-                : 'border-slate-200 bg-white text-slate-900';
+                ? 'border-destructive/45 text-foreground'
+                : 'border-border text-foreground';
           const Icon =
             t.tone === 'success' ? CheckCircle2 : t.tone === 'error' ? AlertCircle : Info;
           const iconColor =
             t.tone === 'success'
-              ? 'text-emerald-600'
+              ? 'text-success'
               : t.tone === 'error'
-                ? 'text-rose-600'
-                : 'text-primary';
+                ? 'text-destructive'
+                : 'text-accent';
 
           return (
             <div
               key={t.id}
               role={t.tone === 'error' ? 'alert' : 'status'}
-              className={`pointer-events-auto rounded-2xl border p-3.5 shadow-modal flex items-start gap-2.5 text-sm ${style}`}
+              className={`pointer-events-auto rounded-[20px] border bg-[var(--yq-surface-glass)] backdrop-blur-xl p-4 shadow-modal flex items-start gap-3 text-sm ${style}`}
             >
               <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${iconColor}`} aria-hidden="true" />
               <p className="flex-1 text-xs sm:text-sm font-medium leading-snug">{t.message}</p>
@@ -79,7 +79,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 type="button"
                 onClick={() => dismiss(t.id)}
                 aria-label="Đóng thông báo"
-                className="p-1 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 shrink-0"
+                className="p-1 rounded-full text-mutedForeground hover:bg-surfaceMuted hover:text-foreground shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

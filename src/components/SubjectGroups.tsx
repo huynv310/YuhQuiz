@@ -81,7 +81,7 @@ export const ExamSearchBar: React.FC<{
       <input
         value={query}
         onChange={(e) => onQuery(e.target.value)}
-        placeholder="Tìm tên đề, mã đề, giáo viên..."
+        placeholder="Tìm tên hoặc mã đề..."
         className="field-pill pl-9"
       />
     </label>
@@ -154,8 +154,8 @@ export function SubjectGroups<T extends ExamLike>({
 }) {
   if (items.length === 0) {
     return (
-      <div className="bg-white rounded-3xl border border-dashed border-slate-200 p-6 text-center space-y-3">
-        <p className="text-sm text-slate-500">{empty}</p>
+      <div className="bg-[var(--yq-surface-glass)] backdrop-blur-md rounded-[27px] border border-dashed border-border p-6 text-center space-y-3">
+        <p className="text-sm text-mutedForeground">{empty}</p>
         {onReset && (
           <button type="button" onClick={onReset} className="btn btn-secondary !text-xs">
             <RotateCcw className="w-3.5 h-3.5" />
@@ -177,13 +177,13 @@ export function SubjectGroups<T extends ExamLike>({
     <div className="space-y-5">
       {subjects.map((sub) => (
         <section key={sub} aria-labelledby={`subj-${sub}`} className="space-y-2.5">
-          <h3 id={`subj-${sub}`} className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+          <h3 id={`subj-${sub}`} className="flex items-center gap-2 text-xs font-semibold text-mutedForeground">
             <span
               className="w-2 h-2 rounded-full"
               style={{ background: SUBJECT_PRESETS[sub]?.color || '#64748B' }}
             />
             <span>{sub}</span>
-            <span className="text-slate-400 font-mono tabular-nums">({groups.get(sub)!.length})</span>
+            <span className="text-mutedForeground/80 font-mono tabular-nums">({groups.get(sub)!.length})</span>
           </h3>
           <div className="space-y-2.5">
             {groups.get(sub)!.map((it) => (

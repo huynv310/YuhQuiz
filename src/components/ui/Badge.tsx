@@ -7,11 +7,11 @@ interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const TONES: Record<BadgeTone, string> = {
-  neutral: 'bg-slate-100 text-slate-700 border-slate-200',
-  primary: 'bg-blue-50 text-blue-700 border-blue-200',
-  success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  warning: 'bg-amber-50 text-amber-800 border-amber-200',
-  danger: 'bg-rose-50 text-rose-700 border-rose-200',
+  neutral: 'bg-surfaceMuted text-mutedForeground border-border',
+  primary: 'bg-primary-light text-primary border-border',
+  success: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
+  warning: 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/30',
+  danger: 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/30',
 };
 
 export const Badge: React.FC<BadgeProps> = ({
@@ -21,7 +21,7 @@ export const Badge: React.FC<BadgeProps> = ({
   ...rest
 }) => (
   <span
-    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap ${TONES[tone]} ${className}`}
+    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap ${TONES[tone]} ${className}`}
     {...rest}
   >
     {children}

@@ -312,22 +312,22 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
 
   return (
     <div className="fixed inset-0 yq-overlay z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="classroom-modal-title">
-      <div className="bg-white rounded-2xl border border-slate-200 max-w-5xl w-full p-5 sm:p-6 min-h-[440px] max-h-[92vh] flex flex-col shadow-xl relative font-sans text-slate-900">
+      <div className="yq-dialog-panel bg-surface rounded-[27px] border border-border max-w-5xl w-full p-5 sm:p-6 min-h-[440px] max-h-[92vh] flex flex-col shadow-xl relative font-sans text-foreground">
         <button
           type="button"
           onClick={onClose}
           aria-label="Đóng"
-          className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
+          className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-surfaceMuted hover:bg-border flex items-center justify-center text-mutedForeground transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="flex items-center gap-3 pb-4 border-b border-slate-100 pr-10">
-          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white shrink-0">
+        <div className="flex items-center gap-3 pb-4 border-b border-border/70 pr-10">
+          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-primary-ink shrink-0">
             <Users className="w-5 h-5" />
           </div>
           <div>
-            <h3 id="classroom-modal-title" className="font-heading font-bold text-lg text-slate-900 leading-tight">
+            <h3 id="classroom-modal-title" className="font-heading font-bold text-lg text-foreground leading-tight">
               Quản lý lớp học &amp; thành viên
             </h3>
           </div>
@@ -336,9 +336,9 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 mt-4 flex-1 overflow-hidden">
           
           {/* CỘT TRÁI: DANH SÁCH LỚP CỦA BẠN */}
-          <div className="md:col-span-5 flex flex-col space-y-3 overflow-hidden md:border-r md:border-slate-100 md:pr-4">
+          <div className="md:col-span-5 flex flex-col space-y-3 overflow-hidden md:border-r md:border-border/70 md:pr-4">
             <div className="flex justify-between items-center gap-2">
-              <span className="font-semibold text-xs text-slate-600 tabular-nums">Lớp của bạn ({classrooms.length})</span>
+              <span className="font-semibold text-xs text-mutedForeground tabular-nums">Lớp của bạn ({classrooms.length})</span>
               <button
                 type="button"
                 onClick={() => setIsCreating(!isCreating)}
@@ -351,8 +351,8 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
 
             {/* FORM TẠO LỚP NHANH (1 cột rộng rãi, SchoolCombobox chuẩn hóa) */}
             {isCreating && (
-              <form onSubmit={handleCreateClass} className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5 text-xs">
-                <span className="font-bold text-xs text-slate-900 block">Tạo lớp học mới</span>
+              <form onSubmit={handleCreateClass} className="bg-surfaceMuted/60 p-3.5 rounded-xl border border-border space-y-2.5 text-xs">
+                <span className="font-bold text-xs text-foreground block">Tạo lớp học mới</span>
                 <input
                   type="text"
                   required
@@ -410,21 +410,21 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
                     onClick={() => setSelectedClass(cls)}
                     className={`p-3.5 rounded-2xl border transition-all cursor-pointer relative ${
                       isSelected
-                        ? 'bg-white/70 border-primary shadow-md ring-2 ring-primary/50'
-                        : 'bg-white/60 border-white/70 hover:border-primary/40'
+                        ? 'bg-[var(--yq-surface-glass)] border-primary shadow-md ring-2 ring-primary/50'
+                        : 'bg-[var(--yq-surface-glass)] border-white/70 hover:border-primary/40'
                     }`}
                   >
                     <div className="flex justify-between items-start">
-                      <span className="font-extrabold text-sm text-gray-900">{cls.name}</span>
-                      <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full font-bold">
+                      <span className="font-extrabold text-sm text-foreground">{cls.name}</span>
+                      <span className="text-xs bg-surfaceMuted text-mutedForeground px-2 py-0.5 rounded-full font-bold">
                         {cls.subject}
                       </span>
                     </div>
 
-                    <div className="mt-2.5 flex items-center justify-between text-xs text-gray-500">
-                      <span className="flex items-center space-x-1 font-semibold text-gray-700">
-                        <Users className="w-3.5 h-3.5 text-gray-400" />
-                        <span>Sĩ số: <b className="text-emerald-700 font-bold">{memberCount}</b> HS</span>
+                    <div className="mt-2.5 flex items-center justify-between text-xs text-mutedForeground">
+                      <span className="flex items-center space-x-1 font-semibold text-mutedForeground">
+                        <Users className="w-3.5 h-3.5 text-mutedForeground/80" />
+                        <span>Sĩ số: <b className="text-emerald-700 dark:text-emerald-300 font-bold">{memberCount}</b> HS</span>
                       </span>
 
                       <div className="flex items-center space-x-1">
@@ -434,10 +434,10 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
                             e.stopPropagation();
                             handleCopyCode(cls.class_code);
                           }}
-                          className="bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-800 font-mono font-bold px-2 py-0.5 rounded-lg flex items-center space-x-1"
+                          className="bg-surfaceMuted/60 hover:bg-surfaceMuted border border-border text-foreground font-mono font-bold px-2 py-0.5 rounded-lg flex items-center space-x-1"
                           title="Sao chép mã lớp"
                         >
-                          {copiedCode === cls.class_code ? <Check className="w-3 h-3 text-primary" /> : <Copy className="w-3 h-3 text-gray-400" />}
+                          {copiedCode === cls.class_code ? <Check className="w-3 h-3 text-primary" /> : <Copy className="w-3 h-3 text-mutedForeground/80" />}
                           <span>{cls.class_code}</span>
                         </button>
 
@@ -447,7 +447,7 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
                             e.stopPropagation();
                             setQrModalClass(cls);
                           }}
-                          className="p-1 hover:bg-gray-100 rounded-lg text-gray-600"
+                          className="p-1 hover:bg-surfaceMuted rounded-lg text-mutedForeground"
                           title="Chiếu mã QR lớp học"
                         >
                           <QrCode className="w-4 h-4" />
@@ -464,23 +464,23 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
           <div className="md:col-span-7 flex flex-col space-y-3 overflow-hidden">
             {selectedClass ? (
               <>
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center pb-3 border-b border-gray-100 gap-2">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center pb-3 border-b border-border/70 gap-2">
                   <div>
                     <div className="flex items-center space-x-2">
-                      <h4 className="font-extrabold text-lg text-gray-900">{selectedClass.name}</h4>
-                      <span className="text-xs bg-emerald-50 text-primary-dark px-2.5 py-0.5 rounded-full font-bold border border-emerald-200">
+                      <h4 className="font-extrabold text-lg text-foreground">{selectedClass.name}</h4>
+                      <span className="text-xs bg-emerald-500/12 text-primary-dark px-2.5 py-0.5 rounded-full font-bold border border-emerald-500/35">
                         {selectedClass.subject}
                       </span>
                     </div>
-                    <p className="text-xs text-gray-400 mt-0.5">
-                      {selectedClass.school || 'Trường THPT'} • Mã lớp: <b className="text-gray-800 font-mono text-xs">{selectedClass.class_code}</b>
+                    <p className="text-xs text-mutedForeground/80 mt-0.5">
+                      {selectedClass.school || 'Trường THPT'} • Mã lớp: <b className="text-foreground font-mono text-xs">{selectedClass.class_code}</b>
                     </p>
                   </div>
 
                   <div className="flex items-center space-x-2">
                     <button
                       onClick={() => setQrModalClass(selectedClass)}
-                      className="flex items-center space-x-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-2xs"
+                      className="flex items-center space-x-1.5 bg-surfaceMuted hover:bg-border text-foreground px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-2xs"
                     >
                       <QrCode className="w-3.5 h-3.5 text-primary" />
                       <span>Mã QR lớp</span>
@@ -490,7 +490,7 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
                     <button
                       onClick={() => handleDisbandClass(selectedClass.id, selectedClass.name)}
                       disabled={isDisbanding}
-                      className="flex items-center space-x-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-2xs"
+                      className="flex items-center space-x-1.5 bg-rose-500/12 hover:bg-rose-500/22 text-rose-700 dark:text-rose-300 border border-rose-500/35 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-2xs"
                       title="Giải tán lớp học này vĩnh viễn"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -501,34 +501,34 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
 
                 {/* THẺ THỐNG KÊ TỔNG QUAN CỦA LỚP */}
                 <div className="grid grid-cols-3 gap-2 text-xs">
-                  <div className="bg-[#FAFAFA] p-2.5 rounded-2xl border border-gray-100 text-center">
-                    <span className="text-[10px] text-gray-400 uppercase font-bold block">Sĩ số thành viên</span>
+                  <div className="bg-surfaceMuted/60 p-2.5 rounded-2xl border border-border/70 text-center">
+                    <span className="text-[10px] text-mutedForeground/80 uppercase font-bold block">Sĩ số thành viên</span>
                     <span className="text-base font-extrabold text-primary">{studentsWithStats.length} HS</span>
                   </div>
-                  <div className="bg-[#FAFAFA] p-2.5 rounded-2xl border border-gray-100 text-center">
-                    <span className="text-[10px] text-gray-400 uppercase font-bold block">Điểm TB toàn lớp</span>
-                    <span className="text-base font-extrabold text-gray-800">{classOverallAvg}</span>
+                  <div className="bg-surfaceMuted/60 p-2.5 rounded-2xl border border-border/70 text-center">
+                    <span className="text-[10px] text-mutedForeground/80 uppercase font-bold block">Điểm TB toàn lớp</span>
+                    <span className="text-base font-extrabold text-foreground">{classOverallAvg}</span>
                   </div>
-                  <div className="bg-[#FAFAFA] p-2.5 rounded-2xl border border-gray-100 text-center">
-                    <span className="text-[10px] text-gray-400 uppercase font-bold block">Lượt bài nộp</span>
-                    <span className="text-base font-extrabold text-blue-600">{classTotalSubs} bài</span>
+                  <div className="bg-surfaceMuted/60 p-2.5 rounded-2xl border border-border/70 text-center">
+                    <span className="text-[10px] text-mutedForeground/80 uppercase font-bold block">Lượt bài nộp</span>
+                    <span className="text-base font-extrabold text-primary">{classTotalSubs} bài</span>
                   </div>
                 </div>
 
                 {/* BẢNG DANH SÁCH HỌC SINH KÈM ĐIỂM TRUNG BÌNH & SỐ ĐỀ ĐÃ LÀM (YÊU CẦU ĐỀ BÀI) */}
                 <div className="flex-1 overflow-y-auto pr-1">
                   {studentsWithStats.length === 0 ? (
-                    <div className="h-56 flex flex-col items-center justify-center text-gray-400 space-y-2 text-xs">
-                      <Users className="w-8 h-8 text-gray-300" />
-                      <p className="font-bold text-gray-600">Chưa có học sinh nào tham gia lớp này.</p>
-                      <p className="text-[11px] text-gray-400 max-w-sm text-center">
-                        Hãy gửi mã <b className="font-mono text-gray-700 bg-gray-100 px-1.5 py-0.5 rounded">{selectedClass.class_code}</b> hoặc chiếu mã QR để học sinh quét vào lớp.
+                    <div className="h-56 flex flex-col items-center justify-center text-mutedForeground/80 space-y-2 text-xs">
+                      <Users className="w-8 h-8 text-mutedForeground/60" />
+                      <p className="font-bold text-mutedForeground">Chưa có học sinh nào tham gia lớp này.</p>
+                      <p className="text-[11px] text-mutedForeground/80 max-w-sm text-center">
+                        Hãy gửi mã <b className="font-mono text-mutedForeground bg-surfaceMuted px-1.5 py-0.5 rounded">{selectedClass.class_code}</b> hoặc chiếu mã QR để học sinh quét vào lớp.
                       </p>
                     </div>
                   ) : (
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-gray-100 text-gray-400 uppercase font-semibold text-[10px]">
+                        <tr className="border-b border-border/70 text-mutedForeground/80 uppercase font-semibold text-[10px]">
                           <th className="py-2.5 px-2">STT</th>
                           <th className="py-2.5 px-2">Họ và tên thí sinh</th>
                           <th className="py-2.5 px-2">Số điện thoại</th>
@@ -538,23 +538,23 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
                           <th className="py-2.5 px-2 text-center">Thao tác</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-50">
+                      <tbody className="divide-y divide-border/70">
                         {studentsWithStats.map((st, idx) => (
-                          <tr key={st.id} className="hover:bg-gray-50 transition-colors">
-                            <td className="py-2.5 px-2 text-gray-400 font-mono">{idx + 1}</td>
-                            <td className="py-2.5 px-2 font-bold text-gray-900">{st.displayName}</td>
-                            <td className="py-2.5 px-2 font-mono text-gray-600">{st.displayPhone}</td>
+                          <tr key={st.id} className="hover:bg-surfaceMuted transition-colors">
+                            <td className="py-2.5 px-2 text-mutedForeground/80 font-mono">{idx + 1}</td>
+                            <td className="py-2.5 px-2 font-bold text-foreground">{st.displayName}</td>
+                            <td className="py-2.5 px-2 font-mono text-mutedForeground">{st.displayPhone}</td>
                             <td className="py-2.5 px-2 text-center">
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-100 text-gray-700">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-surfaceMuted text-mutedForeground">
                                 {st.completedCount} đề
                               </span>
                             </td>
                             <td className="py-2.5 px-2 text-right">
-                              <span className="font-extrabold text-xs text-primary bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                              <span className="font-extrabold text-xs text-primary bg-emerald-500/12 px-2 py-0.5 rounded-md border border-emerald-500/35">
                                 {st.avgScore} đ
                               </span>
                             </td>
-                            <td className="py-2.5 px-2 text-right text-gray-400 text-[11px]">
+                            <td className="py-2.5 px-2 text-right text-mutedForeground/80 text-[11px]">
                               {new Date(st.joined_at).toLocaleDateString('vi-VN')}
                             </td>
                             <td className="py-2.5 px-2 text-center">
@@ -562,7 +562,7 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
                                 onClick={() => handleKickStudent(st.id, st.student_id, st.displayName)}
                                 disabled={kickingId === st.id}
                                 title="Kick học sinh này khỏi lớp"
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-all disabled:opacity-50"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-500/12 hover:bg-rose-500/22 border border-rose-500/35 transition-all disabled:opacity-50"
                               >
                                 <Trash2 className="w-3 h-3" />
                                 {kickingId === st.id ? '...' : 'Kick'}
@@ -576,7 +576,7 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
                 </div>
               </>
             ) : (
-              <div className="flex-1 flex items-center justify-center text-gray-400 text-xs">
+              <div className="flex-1 flex items-center justify-center text-mutedForeground/80 text-xs">
                 Chọn một lớp bên trái để xem danh sách thành viên và điểm số
               </div>
             )}
@@ -591,29 +591,29 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
               <button
                 onClick={() => setQrModalClass(null)}
                 aria-label="Đóng mã QR"
-                className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600"
+                className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-surfaceMuted hover:bg-border flex items-center justify-center text-mutedForeground"
               >
                 <X className="w-4 h-4" />
               </button>
 
               <div>
-                <h4 className="font-extrabold text-lg text-gray-900">Mã QR Vào Lớp</h4>
+                <h4 className="font-extrabold text-lg text-foreground">Mã QR Vào Lớp</h4>
                 <p className="text-xs text-primary font-bold mt-0.5">{qrModalClass.name} • {qrModalClass.subject}</p>
               </div>
 
               <QrImage
                 text={`https://yuhquiz.id.vn/join/${qrModalClass.class_code}`}
-                className="w-56 h-56 mx-auto p-2 glass-panel rounded-2xl border-2 border-gray-100 shadow-md object-contain"
+                className="w-56 h-56 mx-auto p-2 glass-panel rounded-2xl border-2 border-border/70 shadow-md object-contain"
               />
 
-              <div className="bg-[#FAFAFA] p-3 rounded-2xl border border-gray-200">
-                <span className="text-[10px] text-gray-400 uppercase font-bold block">Mã tham gia thủ công</span>
-                <span className="font-mono text-2xl font-extrabold tracking-widest text-gray-900 block mt-0.5">
+              <div className="bg-surfaceMuted/60 p-3 rounded-2xl border border-border">
+                <span className="text-[10px] text-mutedForeground/80 uppercase font-bold block">Mã tham gia thủ công</span>
+                <span className="font-mono text-2xl font-extrabold tracking-widest text-foreground block mt-0.5">
                   {qrModalClass.class_code}
                 </span>
               </div>
 
-              <p className="text-[11px] text-gray-500">
+              <p className="text-[11px] text-mutedForeground">
                 Học sinh dùng camera điện thoại quét mã QR hoặc nhập mã 6 ký tự trên màn hình trang chủ để vào lớp.
               </p>
             </div>

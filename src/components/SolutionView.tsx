@@ -23,7 +23,7 @@ export const SolutionView: React.FC<{ solution: unknown; label?: string; default
   return (
     <details open={defaultOpen} className="text-sm">
       <summary className="cursor-pointer font-semibold text-primary-dark select-none">{label}</summary>
-      {s.text && <p className="mt-1.5 whitespace-pre-wrap text-slate-700">{s.text}</p>}
+      {s.text && <p className="mt-1.5 whitespace-pre-wrap text-mutedForeground">{s.text}</p>}
       {!!s.files?.length && (
         <div className="mt-2 flex flex-wrap gap-2">
           {s.files.map(f => f.type === 'image'

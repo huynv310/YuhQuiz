@@ -309,11 +309,11 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-heading text-xl font-bold text-slate-900 flex items-center gap-2">
+          <h1 className="font-heading text-xl font-bold text-foreground flex items-center gap-2">
             <Users className="w-5 h-5 text-primary" aria-hidden="true" />
             <span>Quản lý lớp học &amp; thành viên</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-mutedForeground mt-0.5">
             Tạo lớp theo trường và môn, lấy mã QR/6 ký tự mời học sinh và theo dõi điểm trung bình.
           </p>
         </div>
@@ -328,9 +328,9 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
 
       {/* Inline Create Form (when open) */}
       {isCreating && (
-        <Card className="!bg-blue-50/40 !border-blue-200">
+        <Card className="!bg-primary-light !border-accent/35">
           <form onSubmit={handleCreateClass} className="space-y-3">
-            <h2 className="font-heading font-bold text-sm text-slate-900">Tạo lớp học mới</h2>
+            <h2 className="font-heading font-bold text-sm text-foreground">Tạo lớp học mới</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <Input
                 label="Tên lớp *"
@@ -351,7 +351,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                 ))}
               </Select>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-mutedForeground mb-1.5">
                   Trường học
                 </label>
                 <SchoolCombobox
@@ -383,17 +383,17 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
         {/* Left: Class List */}
         <Card className="lg:col-span-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-heading font-bold text-sm text-slate-900 tabular-nums">
+            <h2 className="font-heading font-bold text-sm text-foreground tabular-nums">
               Lớp của bạn ({classrooms.length})
             </h2>
           </div>
 
           {isLoading ? (
-            <div className="py-8 text-center text-xs text-slate-400">Đang tải danh sách lớp…</div>
+            <div className="py-8 text-center text-xs text-mutedForeground/80">Đang tải danh sách lớp…</div>
           ) : classrooms.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-200 p-6 text-center space-y-2.5">
-              <Users className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-xs font-medium text-slate-600">Bạn chưa tạo lớp học nào.</p>
+            <div className="rounded-2xl border border-dashed border-border p-6 text-center space-y-2.5">
+              <Users className="w-8 h-8 text-mutedForeground/60 mx-auto" />
+              <p className="text-xs font-medium text-mutedForeground">Bạn chưa tạo lớp học nào.</p>
               <Button size="sm" onClick={() => setIsCreating(true)} leftIcon={<Plus className="w-3.5 h-3.5" />}>
                 Tạo lớp đầu tiên
               </Button>
@@ -411,17 +411,17 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                     onClick={() => setSelectedClass(cls)}
                     className={`p-3.5 rounded-2xl border transition-colors cursor-pointer space-y-2 ${
                       isSelected
-                        ? 'bg-blue-50/40 border-primary ring-2 ring-primary/15'
-                        : 'bg-white border-slate-200 hover:border-slate-300'
+                        ? 'bg-primary-light border-primary ring-2 ring-primary/15'
+                        : 'bg-surface border-border hover:border-accent/60'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <span className="font-heading font-bold text-sm text-slate-900 block truncate">
+                        <span className="font-heading font-bold text-sm text-foreground block truncate">
                           {cls.name}
                         </span>
                         {schoolText && (
-                          <span className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5 truncate">
+                          <span className="text-[11px] text-mutedForeground flex items-center gap-1 mt-0.5 truncate">
                             <Building2 className="w-3 h-3 shrink-0" />
                             <span className="truncate">{schoolText}</span>
                           </span>
@@ -430,9 +430,9 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                       <Badge tone="neutral">{cls.subject}</Badge>
                     </div>
 
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-                      <span className="text-slate-600 tabular-nums">
-                        Sĩ số: <b className="text-slate-900">{memberCount}</b> HS
+                    <div className="pt-2 border-t border-border/70 flex items-center justify-between gap-2 text-xs">
+                      <span className="text-mutedForeground tabular-nums">
+                        Sĩ số: <b className="text-foreground">{memberCount}</b> HS
                       </span>
 
                       <div className="flex items-center gap-1.5">
@@ -442,13 +442,13 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                             e.stopPropagation();
                             handleCopyCode(cls.class_code);
                           }}
-                          className="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono font-semibold px-2.5 py-1 rounded-full text-[11px] transition-colors"
+                          className="inline-flex items-center gap-1 bg-surfaceMuted hover:bg-border text-foreground font-mono font-semibold px-2.5 py-1 rounded-full text-[11px] transition-colors"
                           title="Sao chép mã lớp"
                         >
                           {copiedCode === cls.class_code ? (
-                            <Check className="w-3 h-3 text-emerald-600" />
+                            <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                           ) : (
-                            <Copy className="w-3 h-3 text-slate-500" />
+                            <Copy className="w-3 h-3 text-mutedForeground" />
                           )}
                           <span>{cls.class_code}</span>
                         </button>
@@ -460,7 +460,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                             setQrModalClass(cls);
                           }}
                           aria-label={`Chiếu mã QR lớp ${cls.name}`}
-                          className="p-1.5 rounded-full hover:bg-slate-100 text-slate-600 transition-colors"
+                          className="p-1.5 rounded-full hover:bg-surfaceMuted text-mutedForeground transition-colors"
                           title="Chiếu mã QR lớp học"
                         >
                           <QrCode className="w-4 h-4" />
@@ -478,17 +478,17 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
         <Card className="lg:col-span-8 min-h-[420px] flex flex-col space-y-4">
           {selectedClass ? (
             <>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border/70 gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-heading font-bold text-lg text-slate-900">
+                    <h2 className="font-heading font-bold text-lg text-foreground">
                       {selectedClass.name}
                     </h2>
                     <Badge tone="primary">{selectedClass.subject}</Badge>
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-mutedForeground mt-1">
                     {canonicalSchoolName(selectedClass.school) || 'Trường THPT'} · Mã lớp:{' '}
-                    <b className="font-mono text-slate-800 select-all">{selectedClass.class_code}</b>
+                    <b className="font-mono text-foreground select-all">{selectedClass.class_code}</b>
                   </p>
                 </div>
 
@@ -517,21 +517,21 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
 
               {/* 3 Stat Sub-cards */}
               <div className="grid grid-cols-3 gap-3 text-xs">
-                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
-                  <span className="text-[11px] text-slate-500 font-medium block">Sĩ số thành viên</span>
+                <div className="bg-surfaceMuted/60 p-3 rounded-2xl border border-border text-center">
+                  <span className="text-[11px] text-mutedForeground font-medium block">Sĩ số thành viên</span>
                   <span className="text-lg font-bold font-mono tabular-nums text-primary mt-0.5 block">
                     {studentsWithStats.length} HS
                   </span>
                 </div>
-                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
-                  <span className="text-[11px] text-slate-500 font-medium block">Điểm TB toàn lớp</span>
-                  <span className="text-lg font-bold font-mono tabular-nums text-slate-900 mt-0.5 block">
+                <div className="bg-surfaceMuted/60 p-3 rounded-2xl border border-border text-center">
+                  <span className="text-[11px] text-mutedForeground font-medium block">Điểm TB toàn lớp</span>
+                  <span className="text-lg font-bold font-mono tabular-nums text-foreground mt-0.5 block">
                     {classOverallAvg}
                   </span>
                 </div>
-                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
-                  <span className="text-[11px] text-slate-500 font-medium block">Lượt bài nộp</span>
-                  <span className="text-lg font-bold font-mono tabular-nums text-slate-900 mt-0.5 block">
+                <div className="bg-surfaceMuted/60 p-3 rounded-2xl border border-border text-center">
+                  <span className="text-[11px] text-mutedForeground font-medium block">Lượt bài nộp</span>
+                  <span className="text-lg font-bold font-mono tabular-nums text-foreground mt-0.5 block">
                     {classTotalSubs} bài
                   </span>
                 </div>
@@ -540,11 +540,11 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
               {/* Student Table / Mobile Cards */}
               {studentsWithStats.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center py-12 text-center space-y-2 text-xs">
-                  <Users className="w-9 h-9 text-slate-300" />
-                  <p className="font-semibold text-slate-700">Chưa có học sinh nào tham gia lớp này</p>
-                  <p className="text-slate-500 max-w-sm">
+                  <Users className="w-9 h-9 text-mutedForeground/60" />
+                  <p className="font-semibold text-mutedForeground">Chưa có học sinh nào tham gia lớp này</p>
+                  <p className="text-mutedForeground max-w-sm">
                     Gửi mã{' '}
-                    <b className="font-mono text-slate-800 bg-slate-100 px-2 py-0.5 rounded-full">
+                    <b className="font-mono text-foreground bg-surfaceMuted px-2 py-0.5 rounded-full">
                       {selectedClass.class_code}
                     </b>{' '}
                     hoặc chiếu mã QR để học sinh vào lớp.
@@ -553,14 +553,14 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
               ) : (
                 <>
                   {/* Mobile cards */}
-                  <div className="sm:hidden divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
+                  <div className="sm:hidden divide-y divide-border/70 border border-border rounded-2xl overflow-hidden">
                     {studentsWithStats.map((st, idx) => (
-                      <div key={st.id} className="p-3.5 bg-white flex items-center justify-between gap-3">
+                      <div key={st.id} className="p-3.5 bg-surface flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="font-semibold text-sm text-slate-900 truncate">
+                          <div className="font-semibold text-sm text-foreground truncate">
                             {idx + 1}. {st.displayName}
                           </div>
-                          <div className="text-xs text-slate-500 tabular-nums mt-0.5">
+                          <div className="text-xs text-mutedForeground tabular-nums mt-0.5">
                             {st.displayPhone} · {st.completedCount} đề · TB{' '}
                             <b className="text-primary">{st.avgScore}đ</b>
                           </div>
@@ -585,10 +585,10 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                   </div>
 
                   {/* Desktop table */}
-                  <div className="hidden sm:block overflow-x-auto border border-slate-200 rounded-2xl">
+                  <div className="hidden sm:block overflow-x-auto border border-border rounded-2xl">
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold">
+                        <tr className="border-b border-border bg-surfaceMuted/60 text-mutedForeground font-semibold">
                           <th className="py-3 px-3">STT</th>
                           <th className="py-3 px-3">Họ và tên</th>
                           <th className="py-3 px-3">Số điện thoại</th>
@@ -598,12 +598,12 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                           <th className="py-3 px-3 text-center">Thao tác</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-border/70">
                         {studentsWithStats.map((st, idx) => (
-                          <tr key={st.id} className="hover:bg-slate-50/60 transition-colors">
-                            <td className="py-2.5 px-3 text-slate-400 font-mono tabular-nums">{idx + 1}</td>
-                            <td className="py-2.5 px-3 font-semibold text-slate-900">{st.displayName}</td>
-                            <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600">
+                          <tr key={st.id} className="hover:bg-surfaceMuted transition-colors">
+                            <td className="py-2.5 px-3 text-mutedForeground/80 font-mono tabular-nums">{idx + 1}</td>
+                            <td className="py-2.5 px-3 font-semibold text-foreground">{st.displayName}</td>
+                            <td className="py-2.5 px-3 font-mono tabular-nums text-mutedForeground">
                               {st.displayPhone}
                             </td>
                             <td className="py-2.5 px-3 text-center">
@@ -616,7 +616,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
                                 {st.avgScore} đ
                               </Badge>
                             </td>
-                            <td className="py-2.5 px-3 text-right text-slate-500 tabular-nums">
+                            <td className="py-2.5 px-3 text-right text-mutedForeground tabular-nums">
                               {new Date(st.joined_at).toLocaleDateString('vi-VN')}
                             </td>
                             <td className="py-2.5 px-3 text-center">
@@ -646,7 +646,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
               )}
             </>
           ) : (
-            <div className="flex-1 flex items-center justify-center text-slate-400 text-sm">
+            <div className="flex-1 flex items-center justify-center text-mutedForeground/80 text-sm">
               Chọn một lớp bên trái để xem danh sách thành viên và điểm số.
             </div>
           )}
@@ -666,15 +666,15 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
           <div className="text-center space-y-4">
             <QrImage
               text={`https://yuhquiz.id.vn/join/${qrModalClass.class_code}`}
-              className="w-52 h-52 mx-auto p-2 bg-white rounded-2xl border border-slate-200 object-contain"
+              className="w-52 h-52 mx-auto p-2 bg-surface rounded-2xl border border-border object-contain"
             />
-            <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-              <span className="text-xs text-slate-500 font-medium block">Mã tham gia thủ công</span>
-              <span className="font-mono text-2xl font-bold tracking-widest text-slate-900 block mt-0.5 select-all">
+            <div className="bg-surfaceMuted/60 p-3.5 rounded-2xl border border-border">
+              <span className="text-xs text-mutedForeground font-medium block">Mã tham gia thủ công</span>
+              <span className="font-mono text-2xl font-bold tracking-widest text-foreground block mt-0.5 select-all">
                 {qrModalClass.class_code}
               </span>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-mutedForeground">
               Học sinh quét mã QR hoặc nhập mã 6 ký tự trên cổng học sinh để vào lớp.
             </p>
           </div>
@@ -710,7 +710,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
         description={
           <div className="space-y-2">
             <p>Hành động này không thể hoàn tác:</p>
-            <ul className="list-disc pl-5 text-xs space-y-1 text-rose-700 bg-rose-50 p-3 rounded-2xl">
+            <ul className="list-disc pl-5 text-xs space-y-1 text-rose-700 dark:text-rose-300 bg-rose-500/12 p-3 rounded-2xl">
               <li>Toàn bộ {studentsWithStats.length} học sinh sẽ bị gỡ khỏi lớp.</li>
               <li>Tất cả lượt giao đề cho lớp này sẽ bị xóa.</li>
               <li>Dữ liệu lớp học bị xóa vĩnh viễn.</li>

@@ -1,11 +1,13 @@
 import { supabase } from './supabase';
+import { hasOptionalConsent } from './consent';
 
 // Ghi lỗi runtime phía trình duyệt vào bảng client_errors (xem migration
 // 20261007_client_error_log.sql) để xem lại trong Supabase Dashboard thay vì
-// chỉ biết khi người dùng báo lại. Cố tình nuốt mọi lỗi của chính nó — log lỗi
-// không được phép làm hỏng thêm luồng chính của app.
+// chỉ biết khi người dùng báo lại. Chỉ gửi khi người dùng cho phép nhóm Tùy chọn.
+// Cố tình nuốt mọi lỗi của chính nó — log lỗi không được phép làm hỏng luồng chính.
 export function reportError(message: string, stack?: string) {
   try {
+    if (!hasOptionalConsent()) return;
     void supabase.rpc('log_client_error', {
       p_message: message,
       p_stack: stack ?? null,

@@ -3,6 +3,8 @@ import { ShieldCheck, GraduationCap, Phone, School, Calendar, Check, AlertCircle
 import { supabase } from '../lib/supabase';
 import { SchoolCombobox } from './SchoolCombobox';
 import { canonicalSchoolName, resolveOrCreateSchool } from '../lib/schools';
+import { useConsent } from './ConsentProvider';
+import { LegalConsentCheckbox } from './LegalConsentCheckbox';
 
 interface CompleteProfileModalProps {
   user: any;
@@ -10,7 +12,9 @@ interface CompleteProfileModalProps {
 }
 
 export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user, onSuccess }) => {
+  const { needsPrompt, acceptEssentialOnly } = useConsent();
   const [role, setRole] = useState<'student' | 'teacher'>('student');
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [phone, setPhone] = useState('');
   const [dob, setDob] = useState('');
   const [school, setSchool] = useState('');
@@ -37,6 +41,15 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
     if (!dob) {
       setErrorMsg('Vui lòng chọn ngày tháng năm sinh.');
       return false;
+    }
+
+    if (!acceptedLegal) {
+      setErrorMsg('Vui lòng xác nhận đồng ý Điều khoản sử dụng & Chính sách bảo vệ dữ liệu cá nhân để hoàn tất hồ sơ.');
+      return false;
+    }
+
+    if (needsPrompt) {
+      acceptEssentialOnly();
     }
 
     setIsLoading(true);
@@ -199,6 +212,12 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
               />
             </div>
           </div>
+
+          <LegalConsentCheckbox
+            id="oauth-profile-legal-consent"
+            checked={acceptedLegal}
+            onChange={setAcceptedLegal}
+          />
 
           <button
             type="submit"

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Mail,
   Fingerprint,
@@ -10,7 +11,10 @@ import {
   Lock,
   TriangleAlert,
   Trash2,
+  ShieldCheck,
+  SlidersHorizontal,
 } from 'lucide-react';
+import { useConsent } from './ConsentProvider';
 import { supabase } from '../lib/supabase';
 import { triggerStorageCleanup } from '../lib/storageCleanup';
 import { GRADES } from '../constants/subjectPresets';
@@ -196,6 +200,19 @@ const DeleteAccountModal: React.FC<{
         )}
       </div>
     </Dialog>
+  );
+};
+
+const ProfileConsentButton: React.FC = () => {
+  const { openPreferences } = useConsent();
+  return (
+    <Button
+      variant="secondary"
+      onClick={() => openPreferences()}
+      leftIcon={<SlidersHorizontal className="w-4 h-4" />}
+    >
+      Cài đặt Cookie &amp; Quyền riêng tư
+    </Button>
   );
 };
 
@@ -429,6 +446,29 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
             </Button>
           </div>
         </form>
+      </Card>
+
+      <Card data-reveal className="!border-slate-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h2 className="font-heading font-bold text-base text-slate-900 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-primary" />
+              <span>Quyền riêng tư &amp; Dữ liệu cá nhân</span>
+            </h2>
+            <p className="text-xs text-slate-500">
+              Xem lại{' '}
+              <Link to="/legal/privacy" className="text-primary font-semibold hover:underline">
+                Chính sách Bảo vệ Dữ liệu Cá nhân
+              </Link>
+              ,{' '}
+              <Link to="/legal/cookies" className="text-primary font-semibold hover:underline">
+                Chính sách Cookie
+              </Link>{' '}
+              hoặc điều chỉnh/rút lại sự đồng ý bất cứ lúc nào.
+            </p>
+          </div>
+          <ProfileConsentButton />
+        </div>
       </Card>
 
       <Card data-reveal className="!border-rose-200">

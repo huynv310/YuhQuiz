@@ -5,6 +5,12 @@ import { bootSession, signOutEverywhere } from './lib/session';
 import { readPendingExam, clearPendingExam, PENDING_EXAM_KEY } from './lib/examId';
 import LandingPage from './pages/LandingPage';
 import { LogoMark } from './components/Logo';
+import { ConsentProvider, useConsent } from './components/ConsentProvider';
+import { ConsentBanner } from './components/ConsentBanner';
+import { ConsentPreferenceModal } from './components/ConsentPreferenceModal';
+import { isCoreDeclined as checkCoreDeclined } from './lib/consent';
+
+const LegalPages = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.LegalPages })));
 
 const AuthModal = lazy(() => import('./components/AuthModal').then((m) => ({ default: m.AuthModal })));
 const CompleteProfileModal = lazy(() =>
@@ -97,9 +103,29 @@ function ExamRoomRoute({
 
 export default function App() {
   const navigate = useNavigate();
+  const [resetSignal, setResetSignal] = useState(0);
+
+  const handleCoreDeclined = async () => {
+    await signOutEverywhere().catch(() => undefined);
+    setResetSignal((n) => n + 1);
+    navigate('/', { replace: true });
+  };
+
+  return (
+    <ConsentProvider onCoreDeclined={handleCoreDeclined}>
+      <AppContent resetSignal={resetSignal} />
+      <ConsentBanner />
+      <ConsentPreferenceModal />
+    </ConsentProvider>
+  );
+}
+
+function AppContent({ resetSignal }: { resetSignal: number }) {
+  const navigate = useNavigate();
   const location = useLocation();
   const locationRef = useRef(location.pathname);
   locationRef.current = location.pathname;
+  const { isCoreDeclined, needsPrompt, openPreferences } = useConsent();
 
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
@@ -155,6 +181,21 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (resetSignal > 0) {
+      setCurrentUser(null);
+      setUserProfile(null);
+      setActiveExam(null);
+      setIsAuthModalOpen(false);
+      setShowCompleteProfile(false);
+    }
+  }, [resetSignal]);
+
+  useEffect(() => {
+    if (checkCoreDeclined()) {
+      setIsLoadingAuth(false);
+      return;
+    }
+
     bootSession()
       .catch(() => undefined)
       .then(() => supabase.auth.getSession())
@@ -171,7 +212,7 @@ export default function App() {
               /* noop */
             }
           }
-          if (readPendingExam()) {
+          if (readPendingExam() && !checkCoreDeclined()) {
             setAuthRole('student');
             setIsAuthModalOpen(true);
           }
@@ -250,18 +291,33 @@ export default function App() {
     return <PageLoading text="Đang khởi động..." />;
   }
 
+  const openAuthOrConsentGate = (role: 'teacher' | 'student') => {
+    if (isCoreDeclined) {
+      openPreferences(
+        'Bạn đang ở chế độ Chỉ xem (Guest / Read-only) vì đã từ chối Điều khoản cốt lõi và Cookie phiên bắt buộc. Hãy chấp nhận nhóm Bắt buộc để mở khóa đăng nhập và làm bài.',
+      );
+      return;
+    }
+    if (needsPrompt) {
+      openPreferences(
+        'Vui lòng chọn mức chấp thuận Cookie & Điều khoản sử dụng (ít nhất nhóm Bắt buộc) trước khi đăng nhập hoặc tạo tài khoản.',
+      );
+      return;
+    }
+    setAuthRole(role);
+    setIsAuthModalOpen(true);
+  };
+
   const landingElement = (
     <div className="relative">
       <LandingPage
-        onTeacherLogin={() => {
-          setAuthRole('teacher');
-          setIsAuthModalOpen(true);
-        }}
-        onStudentLogin={() => {
-          setAuthRole('student');
-          setIsAuthModalOpen(true);
-        }}
+        onTeacherLogin={() => openAuthOrConsentGate('teacher')}
+        onStudentLogin={() => openAuthOrConsentGate('student')}
         onGuestExam={(examId) => {
+          if (isCoreDeclined || needsPrompt) {
+            openAuthOrConsentGate('student');
+            return;
+          }
           if (currentUser) openPrep(examId);
           else {
             try {
@@ -312,11 +368,20 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={landingElement} />
+      <Route path="/legal" element={<Navigate to="/legal/privacy" replace />} />
+      <Route
+        path="/legal/:doc"
+        element={
+          <Suspense fallback={<PageLoading />}>
+            <LegalPages />
+          </Suspense>
+        }
+      />
 
       <Route
         path="/exam/:examId/prep"
         element={
-          currentUser ? (
+          currentUser && !isCoreDeclined ? (
             <ExamPrepRoute
               currentUser={currentUser}
               userProfile={userProfile}
@@ -344,21 +409,25 @@ export default function App() {
       <Route
         path="/exam/:examId/room"
         element={
-          <ExamRoomRoute
-            activeExam={activeExam}
-            currentUser={currentUser}
-            onExit={() => {
-              setActiveExam(null);
-              navigate(currentUser ? '/student/exams' : '/');
-            }}
-          />
+          !isCoreDeclined ? (
+            <ExamRoomRoute
+              activeExam={activeExam}
+              currentUser={currentUser}
+              onExit={() => {
+                setActiveExam(null);
+                navigate(currentUser ? '/student/exams' : '/');
+              }}
+            />
+          ) : (
+            <Navigate to="/" replace />
+          )
         }
       />
 
       <Route
         path="/teacher/*"
         element={
-          currentUser && userProfile?.role === 'teacher' ? (
+          currentUser && userProfile?.role === 'teacher' && !isCoreDeclined ? (
             <Suspense fallback={<PageLoading />}>
               <TeacherDashboard
                 currentUser={currentUser}
@@ -386,7 +455,7 @@ export default function App() {
       <Route
         path="/student/*"
         element={
-          currentUser ? (
+          currentUser && !isCoreDeclined ? (
             <Suspense fallback={<PageLoading />}>
               <StudentPortal
                 currentUser={currentUser}

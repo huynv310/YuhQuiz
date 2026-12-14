@@ -1,10 +1,12 @@
 import React, { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRight, BookOpen, LogIn, BarChart3, Users, ChevronRight, ListChecks, ToggleRight, Type } from 'lucide-react';
+import { ArrowRight, BookOpen, LogIn, BarChart3, Users, ChevronRight, ListChecks, ToggleRight, Type, ShieldAlert, SlidersHorizontal } from 'lucide-react';
 import { LogoMark } from '../components/Logo';
 import { ExamRoomMock, AnalyticsMock, PracticeMock } from './LandingMocks';
+import { useConsent } from '../components/ConsentProvider';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -38,6 +40,7 @@ export default function LandingPage({
   onEnterDashboard,
 }: LandingPageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { isCoreDeclined, needsPrompt, openPreferences } = useConsent();
 
   useGSAP(() => {
     const mm = gsap.matchMedia();
@@ -94,7 +97,7 @@ export default function LandingPage({
     <div ref={containerRef} className="relative min-h-screen overflow-x-clip font-sans text-slate-900 selection:bg-blue-200">
 
       {/* ── NAVBAR ── */}
-      <nav className="glass-bar sticky top-0 z-50">
+      <nav className="glass-bar sticky top-0 z-30">
         <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 max-w-7xl mx-auto w-full">
           <button onClick={() => window.location.reload()} aria-label="YuhQuiz" className="flex items-center space-x-2.5 hover:opacity-80 transition-opacity">
             <LogoMark className="w-10 h-10 drop-shadow-md" />
@@ -102,7 +105,7 @@ export default function LandingPage({
           </button>
 
           <div className="flex items-center space-x-2 sm:space-x-4">
-            {currentUser && userProfile ? (
+            {currentUser && userProfile && !isCoreDeclined ? (
               <button onClick={onEnterDashboard} className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-full font-bold text-sm shadow-md transition-all active:scale-95">
                 <BarChart3 className="w-4 h-4" />
                 <span>{userProfile.role === 'teacher' ? 'Không gian Giáo viên' : 'Cổng Học sinh'}</span>
@@ -110,8 +113,23 @@ export default function LandingPage({
               </button>
             ) : (
               <>
-                <button onClick={onTeacherLogin} className="hidden sm:block font-bold text-sm text-slate-500 hover:text-slate-900 transition-colors px-3 py-2">Dành cho Giáo viên</button>
-                <button onClick={onStudentLogin} className="flex items-center space-x-2 bg-slate-900 hover:bg-slate-800 text-white px-5 sm:px-6 py-2.5 rounded-full font-bold text-sm shadow-md transition-all active:scale-95">
+                <button
+                  type="button"
+                  onClick={onTeacherLogin}
+                  disabled={isCoreDeclined}
+                  title={isCoreDeclined ? 'Cần chấp thuận Cookie phiên bắt buộc để đăng nhập' : undefined}
+                  className="hidden sm:block font-bold text-sm text-slate-500 hover:text-slate-900 transition-colors px-3 py-2 disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  Dành cho Giáo viên
+                </button>
+                <button
+                  type="button"
+                  onClick={onStudentLogin}
+                  disabled={isCoreDeclined}
+                  data-testid="landing-login-btn"
+                  title={isCoreDeclined ? 'Cần chấp thuận Cookie phiên bắt buộc để đăng nhập' : undefined}
+                  className="flex items-center space-x-2 bg-slate-900 hover:bg-slate-800 text-white px-5 sm:px-6 py-2.5 rounded-full font-bold text-sm shadow-md transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
+                >
                   <LogIn className="w-4 h-4" />
                   <span>Đăng nhập</span>
                 </button>
@@ -120,6 +138,34 @@ export default function LandingPage({
           </div>
         </div>
       </nav>
+
+      {isCoreDeclined && (
+        <div
+          role="alert"
+          data-testid="guest-readonly-notice"
+          className="bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-3"
+        >
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 text-xs sm:text-sm text-amber-950">
+              <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <div>
+                <b>Đang ở chế độ Chỉ xem (Guest / Read-only):</b> Bạn đã từ chối Điều khoản cốt lõi và Cookie phiên
+                bắt buộc. Các tính năng cần lưu dữ liệu định danh (Đăng ký, Đăng nhập, Vào phòng thi và Nộp bài) đang
+                tạm khóa vì lý do kỹ thuật và bảo mật phiên.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => openPreferences()}
+              data-testid="reopen-consent-btn"
+              className="btn btn-secondary btn-sm shrink-0 self-start sm:self-center border-amber-300 text-amber-950 hover:bg-amber-100"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Mở lại cài đặt chấp thuận</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ── HERO (Calm Exam Paper: nền sạch, không blob/gradient text cắt dấu tiếng Việt) ── */}
       <header className="lp-hero relative bg-white border-b border-slate-200">
@@ -140,12 +186,24 @@ export default function LandingPage({
             </p>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <button onClick={onTeacherLogin} className="btn btn-primary btn-lg justify-center">
+              <button
+                type="button"
+                onClick={onTeacherLogin}
+                disabled={isCoreDeclined}
+                data-testid="landing-teacher-btn"
+                className="btn btn-primary btn-lg justify-center"
+              >
                 <Users className="w-5 h-5" />
                 <span>Dành cho Giáo viên</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-              <button onClick={onStudentLogin} className="btn btn-secondary btn-lg justify-center">
+              <button
+                type="button"
+                onClick={onStudentLogin}
+                disabled={isCoreDeclined}
+                data-testid="landing-student-btn"
+                className="btn btn-secondary btn-lg justify-center"
+              >
                 <BookOpen className="w-5 h-5 text-primary" />
                 <span>Khu vực Học sinh</span>
               </button>
@@ -212,13 +270,51 @@ export default function LandingPage({
           <h2 className="font-heading font-bold text-3xl md:text-4xl text-white mb-3">Bắt đầu với YuhQuiz</h2>
           <p className="text-slate-400 text-base max-w-xl mx-auto mb-8">Miễn phí cho giáo viên và học sinh.</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <button onClick={onTeacherLogin} className="bg-white hover:bg-slate-100 text-slate-900 px-8 py-3.5 rounded-full font-semibold text-base transition-colors">Dành cho Giáo viên</button>
-            <button onClick={onStudentLogin} className="border border-slate-600 hover:bg-slate-800 text-white px-8 py-3.5 rounded-full font-semibold text-base transition-colors">Khu vực Học sinh</button>
+            <button
+              type="button"
+              onClick={onTeacherLogin}
+              disabled={isCoreDeclined}
+              className="bg-white hover:bg-slate-100 text-slate-900 px-8 py-3.5 rounded-full font-semibold text-base transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              Dành cho Giáo viên
+            </button>
+            <button
+              type="button"
+              onClick={onStudentLogin}
+              disabled={isCoreDeclined}
+              className="border border-slate-600 hover:bg-slate-800 text-white px-8 py-3.5 rounded-full font-semibold text-base transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              Khu vực Học sinh
+            </button>
           </div>
         </div>
       </section>
 
-      <footer className="bg-slate-950 py-6 px-6 text-center text-sm text-slate-500 font-medium">© YuhQuiz</footer>
+      <footer className={`bg-slate-950 py-8 px-6 text-sm text-slate-400 ${needsPrompt ? 'pb-36' : ''}`}>
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+          <span className="font-medium text-slate-500">© YuhQuiz — Nền tảng Khảo thí &amp; Luyện thi THPT QG</span>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs sm:text-sm">
+            <Link to="/legal/terms" className="hover:text-white transition-colors">
+              Điều khoản sử dụng
+            </Link>
+            <Link to="/legal/privacy" className="hover:text-white transition-colors">
+              Bảo vệ dữ liệu cá nhân
+            </Link>
+            <Link to="/legal/cookies" className="hover:text-white transition-colors">
+              Chính sách Cookie
+            </Link>
+            <button
+              type="button"
+              onClick={() => openPreferences()}
+              data-testid="footer-consent-settings"
+              className="inline-flex items-center gap-1.5 text-blue-400 hover:text-blue-300 font-semibold transition-colors"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Cài đặt Cookie &amp; Quyền riêng tư</span>
+            </button>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

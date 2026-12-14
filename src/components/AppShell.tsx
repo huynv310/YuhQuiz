@@ -5,9 +5,11 @@ import {
   LogOut,
   MoreHorizontal,
   ArrowLeftRight,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { LogoMark } from './Logo';
+import { useConsent } from './ConsentProvider';
 
 export interface AppNavItem {
   to: string;
@@ -63,6 +65,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   const closeTimerRef = useRef<number | null>(null);
   const sidebarRef = useRef<HTMLElement | null>(null);
   const location = useLocation();
+  const { openPreferences } = useConsent();
 
   const clearHoverTimers = () => {
     if (openTimerRef.current !== null) {
@@ -297,6 +300,15 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           {/* Footer Actions */}
           <div className="p-2.5 border-t border-slate-100 space-y-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => openPreferences()}
+              title={collapsed ? 'Cài đặt Cookie & Quyền riêng tư' : undefined}
+              className="w-full flex items-center gap-2.5 rounded-2xl py-2 px-[14px] text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium transition-colors whitespace-nowrap"
+            >
+              <SlidersHorizontal className="w-[18px] h-[18px] shrink-0" />
+              {expanded && <span className="truncate">Quyền riêng tư &amp; Cookie</span>}
+            </button>
             {onSwitchRole && (
               <button
                 type="button"
@@ -413,6 +425,17 @@ export const AppShell: React.FC<AppShellProps> = ({
             </div>
 
             <div className="pt-2 border-t border-slate-100 space-y-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpen(false);
+                  openPreferences();
+                }}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-700 hover:bg-slate-50 font-medium"
+              >
+                <SlidersHorizontal className="w-5 h-5 shrink-0" />
+                <span>Cài đặt Cookie &amp; Quyền riêng tư</span>
+              </button>
               {onSwitchRole && (
                 <button
                   type="button"

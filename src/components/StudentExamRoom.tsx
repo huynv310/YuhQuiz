@@ -11,6 +11,7 @@ import { useExamTimer } from '../hooks/useExamTimer';
 import { useAntiCheat } from '../hooks/useAntiCheat';
 import { useAutoSave } from '../hooks/useAutoSave';
 import { logTelemetry, readTelemetry, clearTelemetry } from '../lib/telemetry';
+import { hasOptionalConsent } from '../lib/consent';
 import { Exam } from '../types/exam';
 import { saveRescue, removeRescue, downloadRescue } from '../lib/rescue';
 import { toCachedPdfUrl } from '../lib/pdfUrl';
@@ -51,6 +52,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
   // 3. Thu phóng cỡ chữ toàn trang web (85% - 120%) an toàn không vỡ layout
   const [fontZoom, setFontZoom] = useState<number>(() => {
     try {
+      if (!hasOptionalConsent()) return 100;
       const saved = localStorage.getItem('web_font_zoom');
       if (saved) return parseInt(saved, 10);
     } catch (e) {}
@@ -61,7 +63,13 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
   const handleFontZoom = (delta: number) => {
     setFontZoom((prev) => {
       const next = Math.max(85, Math.min(120, prev + delta));
-      localStorage.setItem('web_font_zoom', next.toString());
+      if (hasOptionalConsent()) {
+        try {
+          localStorage.setItem('web_font_zoom', next.toString());
+        } catch {
+          /* ignore */
+        }
+      }
       document.documentElement.style.fontSize = `${(next / 100) * 16}px`;
       return next;
     });
@@ -83,11 +91,16 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
   const [isExitConfirmOpen, setIsExitConfirmOpen] = useState<boolean>(false);
   const [activeDesktopQuestion, setActiveDesktopQuestion] = useState<number>(1);
     const [viewerMode, setViewerModeState] = useState<'canvas' | 'native'>(() => {
-    try { return localStorage.getItem('yq_pdf_viewer') === 'native' ? 'native' : 'canvas'; } catch { return 'canvas'; }
+    try {
+      if (!hasOptionalConsent()) return 'canvas';
+      return localStorage.getItem('yq_pdf_viewer') === 'native' ? 'native' : 'canvas';
+    } catch { return 'canvas'; }
   });
   const setViewerMode = (v: 'canvas' | 'native') => {
     setViewerModeState(v);
-    try { localStorage.setItem('yq_pdf_viewer', v); } catch { /* ignore */ }
+    if (hasOptionalConsent()) {
+      try { localStorage.setItem('yq_pdf_viewer', v); } catch { /* ignore */ }
+    }
   };
 
   // Khởi tạo token phiên thi an toàn tuyệt đối

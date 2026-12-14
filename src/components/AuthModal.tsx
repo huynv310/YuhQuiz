@@ -7,6 +7,8 @@ import { supabase } from '../lib/supabase';
 import { signInWithPassword } from '../lib/session';
 import { SchoolCombobox } from './SchoolCombobox';
 import { canonicalSchoolName } from '../lib/schools';
+import { useConsent } from './ConsentProvider';
+import { LegalConsentCheckbox } from './LegalConsentCheckbox';
 
 interface AuthModalProps {
   onClose: () => void;
@@ -19,7 +21,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onSuccess,
   initialRole = 'student' 
 }) => {
+  const { isCoreDeclined, needsPrompt, acceptEssentialOnly, openPreferences } = useConsent();
   const [isSignUp, setIsSignUp] = useState(false);
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [role, setRole] = useState<'teacher' | 'student'>(initialRole);
   
   // Các trường đăng ký
@@ -91,6 +95,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       return false;
     }
 
+    if (!acceptedLegal) {
+      setErrorMsg('Vui lòng đánh dấu đồng ý Điều khoản sử dụng & Chính sách bảo vệ dữ liệu cá nhân trước khi đăng ký.');
+      return false;
+    }
+
     return true;
   };
 
@@ -99,11 +108,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setErrorMsg(null);
     setSignupSuccessMsg(null);
 
+    if (isCoreDeclined) {
+      openPreferences('Bạn đang ở chế độ Chỉ xem (Guest / Read-only). Hãy bật nhóm Bắt buộc để đăng nhập hoặc đăng ký.');
+      return;
+    }
+
     if (isSignUp) {
       if (!validateForm()) return;
       setIsLoading(true);
 
       try {
+        if (needsPrompt) {
+          acceptEssentialOnly();
+        }
         // Kiểm tra chống trùng lặp SĐT trong database
         const { data: phoneTaken } = await supabase.rpc('phone_taken', { p_phone: phone.trim() });
 
@@ -414,6 +431,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <p className="text-[10px] text-rose-600 mt-1 font-medium">Mật khẩu xác nhận chưa khớp.</p>
                 )}
               </div>
+            )}
+
+            {isSignUp && (
+              <LegalConsentCheckbox
+                id="auth-signup-legal-consent"
+                checked={acceptedLegal}
+                onChange={setAcceptedLegal}
+              />
             )}
 
             <button

@@ -22,10 +22,9 @@ export function exportGradebookToExcel(
   examTitle: string,
   submissions: any[],
   className?: string
-) {
+): boolean {
   if (!submissions || submissions.length === 0) {
-    alert('Chưa có dữ liệu bài nộp để xuất bảng điểm.');
-    return;
+    return false;
   }
 
   // Tiêu đề các cột
@@ -151,4 +150,5 @@ export function exportGradebookToExcel(
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+  return true;
 }

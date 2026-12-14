@@ -17,6 +17,7 @@ import { toCachedPdfUrl } from '../lib/pdfUrl';
 import { SolutionView, hasSolution } from './SolutionView';
 import { PdfCanvasViewer } from './PdfCanvasViewer';
 import { sanitizeShortAnswerInput } from '../utils/scoring';
+import { Button, ConfirmDialog, Dialog, useToast } from './ui';
 
 interface StudentExamRoomProps {
   examId: string;
@@ -36,6 +37,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
   onExit,
   reviewSubmissionId,
 }) => {
+  const toast = useToast();
   const isReview = !!reviewSubmissionId;
   // 1. Quản lý chia đôi màn hình Desktop & Toàn màn hình PDF
   const [splitRatio, setSplitRatio] = useState<number>(55);
@@ -77,6 +79,9 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
   const [isMobileGridOpen, setIsMobileGridOpen] = useState<boolean>(false);
   const [activeMobileQuestion, setActiveMobileQuestion] = useState<number>(1);
   const [activePart2Sub, setActivePart2Sub] = useState<'a' | 'b' | 'c' | 'd'>('a');
+  const [isSubmitConfirmOpen, setIsSubmitConfirmOpen] = useState<boolean>(false);
+  const [isExitConfirmOpen, setIsExitConfirmOpen] = useState<boolean>(false);
+  const [activeDesktopQuestion, setActiveDesktopQuestion] = useState<number>(1);
     const [viewerMode, setViewerModeState] = useState<'canvas' | 'native'>(() => {
     try { return localStorage.getItem('yq_pdf_viewer') === 'native' ? 'native' : 'canvas'; } catch { return 'canvas'; }
   });
@@ -151,9 +156,9 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
     const n = violationCountRef.current;
     const msg =
       n >= 10
-        ? `🚨 Đã ghi nhận ${n} lần vi phạm! Vi phạm quá nhiều có thể khiến bài làm bị buộc nộp và báo cho giáo viên.`
+        ? `Đã ghi nhận ${n} lần vi phạm! Vi phạm quá nhiều có thể khiến bài làm bị buộc nộp và báo cho giáo viên.`
         : n >= 6
-        ? `⚠️ Đã ghi nhận ${n} lần vi phạm. Tiếp tục vi phạm có thể khiến bài làm của bạn bị tự động nộp.`
+        ? `Đã ghi nhận ${n} lần vi phạm. Tiếp tục vi phạm có thể khiến bài làm của bạn bị tự động nộp.`
         : n >= 3
         ? `Đã ghi nhận ${n} lần vi phạm (${reason}). Hãy tập trung làm bài.`
         : '';
@@ -214,7 +219,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
         setExam(data);
 
         if (data.end_at && new Date() > new Date(data.end_at)) {
-          alert('Kỳ thi này đã kết thúc thời hạn nộp bài!');
+          toast.error('Kỳ thi này đã kết thúc thời hạn nộp bài.');
         }
       }
 
@@ -252,7 +257,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
     const rec = { examId, examTitle: exam?.title, studentName, className, sessionToken, answers, cheatCount, totalAwaySecs, timestamp: Date.now() };
     saveRescue(rec);
     downloadRescue(rec);
-    alert('Đã tải file cứu hộ và lưu bản dự phòng trong máy. Khi có mạng, vào Cổng học sinh → Lịch sử thi để nộp lại, hoặc gửi file này cho giáo viên.');
+    toast.success('Đã tải file cứu hộ và lưu bản dự phòng trong máy. Khi có mạng, vào Cổng học sinh → Lịch sử thi để nộp lại, hoặc gửi file này cho giáo viên.');
   };
 
   // Nộp tự động lúc hết giờ = lúc cả lớp cùng nộp, dễ gặp lỗi tạm thời (mạng, máy chủ bận) đúng
@@ -332,7 +337,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
     if (!isSubmitted) {
       const success = await handleFinalSubmit(true);
       if (success) {
-        alert('Đã hết thời gian làm bài! Hệ thống đã tự động nộp và chấm điểm bài làm của bạn.');
+        toast.info('Đã hết thời gian làm bài. Hệ thống đã tự động nộp và chấm điểm bài làm của bạn.');
       }
     }
   }, [isSubmitted, answers, cheatCount, totalAwaySecs]);
@@ -359,10 +364,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
       return;
     }
 
-    if (confirm('Bạn có chắc muốn rời phòng thi?\nHệ thống sẽ tự động thu bài và chấm điểm những câu bạn đã làm.')) {
-      await handleFinalSubmit();
-      onExit();
-    }
+    setIsExitConfirmOpen(true);
   };
 
   const duration = exam?.duration_minutes || 0;
@@ -510,19 +512,58 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
   };
 
   const currentQMeta = getQuestionMeta(activeMobileQuestion);
+  const answeredCount = countAnswered();
+  const progressPercent = totalQuestions > 0 ? Math.round((answeredCount / totalQuestions) * 100) : 0;
+
+  const questionItems = Array.from({ length: totalQuestions }, (_, idx) => {
+    const globalIdx = idx + 1;
+    const meta = getQuestionMeta(globalIdx);
+    let status: 'answered' | 'partial' | 'unanswered' = 'unanswered';
+    if (meta.part === 'part_1') {
+      if (answers?.part_1?.[meta.subIndex]) status = 'answered';
+    } else if (meta.part === 'part_2') {
+      const subObj = answers?.part_2?.[meta.subIndex] || {};
+      const cnt = Object.keys(subObj).length;
+      if (cnt === 4) status = 'answered';
+      else if (cnt > 0) status = 'partial';
+    } else {
+      if (String(answers?.part_3?.[meta.subIndex] || '').trim()) status = 'answered';
+    }
+
+    let reviewCorrect: boolean | null = null;
+    if (isSubmitted && result?.score_details) {
+      if (meta.part === 'part_1') reviewCorrect = Boolean(result.score_details?.part_1?.[meta.subIndex]?.is_correct);
+      else if (meta.part === 'part_2') reviewCorrect = (result.score_details?.part_2?.[meta.subIndex]?.correct_count || 0) === 4;
+      else reviewCorrect = Boolean(result.score_details?.part_3?.[meta.subIndex]?.is_correct);
+    }
+
+    return { globalIdx, ...meta, status, reviewCorrect };
+  });
+
+  const unansweredQuestions = questionItems.filter((item) => item.status !== 'answered');
+
+  const jumpToQuestion = (item: { globalIdx: number; part: string; subIndex: number }) => {
+    setActiveDesktopQuestion(item.globalIdx);
+    setActiveMobileQuestion(item.globalIdx);
+    const el = document.getElementById(`exam-q-${item.part}-${item.subIndex}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-[#FAFAFA] text-[#121212] font-sans antialiased select-none overflow-hidden relative">
+    <div className="flex flex-col h-screen w-screen bg-[#F8FAFC] text-[#0F172A] font-sans antialiased select-none overflow-hidden relative">
             
       {/* 1. TOP HEADER (ĐƯỢC TỐI ƯU RESPONSIVE CHỐNG CHÈN CHỮ VÀ VỠ BỐ CỤC TRÊN MOBILE) */}
-      <header className="h-14 md:h-16 bg-white border-b border-[#EAEAEA] px-2.5 md:px-6 flex items-center justify-between shadow-xs z-30 flex-shrink-0">
+      <header className="h-14 md:h-16 bg-white border-b border-slate-200 px-2.5 md:px-6 flex items-center justify-between shadow-2xs z-30 flex-shrink-0">
         <div className="flex items-center space-x-2 md:space-x-3 overflow-hidden">
           <button 
             onClick={handleBackClick}
-            className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-all flex-shrink-0"
+            aria-label="Quay lại"
+            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-all flex-shrink-0"
             title="Quay lại (Tự động nộp bài)"
           >
-            <ArrowLeft className="w-4 h-4 text-gray-700" />
+            <ArrowLeft className="w-4 h-4 text-slate-700" />
           </button>
           
           <div className="flex items-center space-x-2 overflow-hidden">
@@ -530,11 +571,11 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
               {exam?.subject ? exam.subject.slice(0, 2).toUpperCase() : 'EX'}
             </div>
             <div className="overflow-hidden">
-              <h1 className="font-extrabold text-xs md:text-sm text-gray-900 truncate max-w-[110px] sm:max-w-[180px] md:max-w-xs leading-tight">
+              <h1 className="font-heading font-bold text-xs md:text-sm text-slate-900 truncate max-w-[110px] sm:max-w-[180px] md:max-w-xs leading-tight">
                 {exam?.title}
               </h1>
-              <div className="flex items-center space-x-1.5 text-[10px] md:text-[11px] text-gray-500 truncate">
-                <span className="font-semibold text-gray-800 truncate max-w-[80px] sm:max-w-none">{studentName}</span>
+              <div className="flex items-center space-x-1.5 text-[10px] md:text-[11px] text-slate-500 truncate">
+                <span className="font-semibold text-slate-800 truncate max-w-[80px] sm:max-w-none">{studentName}</span>
                 <span>({className})</span>
               </div>
             </div>
@@ -542,25 +583,36 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
         </div>
 
         <div className="flex items-center space-x-1.5 md:space-x-3 flex-shrink-0">
+          {!isSubmitted && totalQuestions > 0 && (
+            <div className="hidden lg:flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-full text-xs">
+              <span className="font-semibold text-slate-700 tabular-nums">
+                Đã làm {answeredCount}/{totalQuestions}
+              </span>
+              <div className="w-16 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div className="h-full bg-primary rounded-full transition-all duration-300" style={{ width: `${progressPercent}%` }} />
+              </div>
+            </div>
+          )}
+
           {/* THANH TÙY CHỈNH CỠ CHỮ TRANG WEB TRÊN HEADER (ẨN TRÊN MÀN HÌNH QUÁ NHỎ ĐỂ CHỐNG VỠ BỐ CỤC) */}
-          <div className="hidden sm:flex items-center space-x-1 bg-gray-100/90 p-1 rounded-xl border border-gray-200 text-xs shadow-2xs" title="Cỡ chữ trang web">
+          <div className="hidden sm:flex items-center space-x-1 bg-slate-100 p-1 rounded-full border border-slate-200 text-xs" title="Cỡ chữ trang web">
             <button
               type="button"
               onClick={() => handleFontZoom(-5)}
               disabled={fontZoom <= 85}
-              className="w-6 h-6 rounded-lg hover:bg-white flex items-center justify-center font-bold text-gray-700 disabled:opacity-30 transition-all"
+              className="w-6 h-6 rounded-full hover:bg-white flex items-center justify-center font-bold text-slate-700 disabled:opacity-30 transition-all"
               title="Giảm cỡ chữ trang web"
             >
               A-
             </button>
-            <span className="font-mono text-[11px] font-bold text-gray-800 min-w-[34px] text-center select-none">
+            <span className="font-mono text-[11px] font-bold text-slate-800 min-w-[34px] text-center select-none">
               {fontZoom}%
             </span>
             <button
               type="button"
               onClick={() => handleFontZoom(5)}
               disabled={fontZoom >= 120}
-              className="w-6 h-6 rounded-lg hover:bg-white flex items-center justify-center font-bold text-gray-700 disabled:opacity-30 transition-all"
+              className="w-6 h-6 rounded-full hover:bg-white flex items-center justify-center font-bold text-slate-700 disabled:opacity-30 transition-all"
               title="Tăng cỡ chữ trang web"
             >
               A+
@@ -570,29 +622,29 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
           {/* CẢNH BÁO RỜI TAB (CHỈ BẬT KHI ĐANG THI, TẮT HOÀN TOÀN KHI ĐÃ NỘP BÀI) */}
           {!isSubmitted ? (
             cheatCount > 0 && (
-              <div className="hidden md:flex items-center space-x-1 bg-amber-50 text-amber-800 px-2 py-0.5 rounded-full text-[10px] font-bold border border-amber-200">
+              <div className="hidden md:flex items-center space-x-1 bg-amber-50 text-amber-800 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-amber-200">
                 <AlertTriangle className="w-3 h-3 text-amber-500" />
                 <span>Rời tab: {cheatCount}</span>
               </div>
             )
           ) : (
-            <div className="hidden md:flex items-center space-x-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full text-[10px] font-medium">
+            <div className="hidden md:flex items-center space-x-1 bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full text-[11px] font-medium">
               <span>Rời tab khi thi: {cheatCount} lần</span>
             </div>
           )}
 
           {/* ĐỒNG HỒ ĐẾM NGƯỢC */}
           {!isSubmitted ? (
-            <div className={`flex items-center space-x-1 px-2 md:px-3 py-1 rounded-full font-mono font-bold text-xs md:text-sm tracking-wider ${
+            <div className={`flex items-center space-x-1 px-2.5 md:px-3.5 py-1.5 rounded-full font-mono font-bold text-xs md:text-sm tabular-nums ${
               timeLeft < 300 
                 ? 'bg-rose-50 text-rose-600 border border-rose-200 animate-pulse' 
-                : 'bg-gray-100 text-gray-800'
+                : 'bg-slate-100 text-slate-800'
             }`}>
-              <Clock className="w-3.5 h-3.5 text-gray-600" />
+              <Clock className="w-3.5 h-3.5 text-slate-600" />
               <span>{formatTimer(timeLeft)}</span>
             </div>
           ) : (
-            <div className="flex items-center space-x-1 bg-gray-100 text-gray-700 px-2 py-1 rounded-full font-bold text-xs">
+            <div className="flex items-center space-x-1 bg-slate-100 text-slate-700 px-3 py-1.5 rounded-full font-semibold text-xs">
               <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
               <span className="hidden sm:inline">Đã hoàn thành</span>
             </div>
@@ -600,20 +652,21 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
 
           {/* NÚT NỘP BÀI / ĐIỂM SỐ */}
           {!isSubmitted ? (
-            <button
+            <Button
+              size="sm"
+              variant={networkError ? 'danger' : 'primary'}
               onClick={() => {
-                if (confirm('Bạn có chắc chắn muốn nộp bài không?')) {
-                  handleFinalSubmit();
-                }
+                if (networkError) handleFinalSubmit();
+                else setIsSubmitConfirmOpen(true);
               }}
-              disabled={isSubmitting || isJittering}
-              className={`flex items-center space-x-1 active:scale-95 text-white px-3 md:px-4 py-1.5 md:py-2 rounded-full font-bold text-xs md:text-sm transition-all shadow-sm flex-shrink-0 ${networkError ? 'bg-rose-500 hover:bg-rose-600' : 'bg-primary hover:bg-primary-dark'}`}
+              loading={isSubmitting || isJittering}
+              leftIcon={!(isSubmitting || isJittering) ? <Send className="w-3.5 h-3.5" /> : undefined}
+              className="shrink-0"
             >
-              {(isSubmitting || isJittering) ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-              <span>{isJittering ? 'Chờ tải...' : retryStatus ? 'Đang thử lại...' : (networkError ? 'Thử lại' : 'Nộp bài')}</span>
-            </button>
+              {isJittering ? 'Chờ tải...' : retryStatus ? 'Đang thử lại...' : (networkError ? 'Thử lại' : 'Nộp bài')}
+            </Button>
           ) : (
-            <div className="flex items-center space-x-1 bg-blue-50 text-primary-dark border border-blue-200 px-2.5 py-1 rounded-full font-extrabold text-xs md:text-sm flex-shrink-0">
+            <div className="flex items-center space-x-1 bg-blue-50 text-primary border border-blue-200 px-3 py-1.5 rounded-full font-extrabold text-xs md:text-sm flex-shrink-0 tabular-nums">
               <Award className="w-3.5 h-3.5 text-primary" />
               <span>{result ? `${result.score}đ` : '...'}</span>
             </div>
@@ -810,20 +863,20 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                   type="button"
                   onClick={() => setActiveMobileQuestion(prev => Math.max(1, prev - 1))}
                   disabled={activeMobileQuestion <= 1}
-                  className="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-700 disabled:opacity-30"
+                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-700 disabled:opacity-30"
                   title="Câu trước"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 <div 
                   onClick={() => setIsMobileGridOpen(true)}
-                  className="px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-center cursor-pointer"
+                  className="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-center cursor-pointer"
                   title="Bấm để mở ma trận câu hỏi"
                 >
-                  <span className="text-[10px] text-primary-dark block font-extrabold uppercase -mb-0.5">
+                  <span className="text-[10px] text-primary block font-semibold -mb-0.5">
                     {currentQMeta.partTitle}
                   </span>
-                  <span className="text-xs font-black text-gray-900">
+                  <span className="text-xs font-bold text-slate-900 tabular-nums">
                     Câu {currentQMeta.subIndex}
                   </span>
                 </div>
@@ -831,7 +884,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                   type="button"
                   onClick={() => setActiveMobileQuestion(prev => Math.min(totalQuestions, prev + 1))}
                   disabled={activeMobileQuestion >= totalQuestions}
-                  className="w-8 h-8 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center font-bold text-gray-700 disabled:opacity-30"
+                  className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-700 disabled:opacity-30"
                   title="Câu tiếp"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -858,8 +911,8 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                           }}
                           className={`w-9 h-9 rounded-full border text-xs font-extrabold transition-all active:scale-90 ${
                             isSelected 
-                              ? 'bg-primary border-primary text-white shadow-md shadow-emerald-500/30 ring-2 ring-emerald-300' 
-                              : 'bg-gray-50 border-gray-300 text-gray-800 hover:bg-gray-100'
+                              ? 'bg-primary border-primary text-white shadow-sm ring-2 ring-blue-200' 
+                              : 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
                           }`}
                         >
                           {opt}
@@ -877,7 +930,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                       {(['a', 'b', 'c', 'd'] as const).map((sub) => {
                         const val = answers?.part_2?.[currentQMeta.subIndex]?.[sub];
                         const isCurrent = activePart2Sub === sub;
-                        let badgeStyle = 'bg-gray-100 text-gray-600 border-gray-200';
+                        let badgeStyle = 'bg-slate-100 text-slate-600 border-slate-200';
                         if (val === true) badgeStyle = 'bg-emerald-100 text-emerald-800 border-emerald-300 font-bold';
                         else if (val === false) badgeStyle = 'bg-rose-100 text-rose-800 border-rose-300 font-bold';
 
@@ -886,7 +939,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                             key={sub}
                             type="button"
                             onClick={() => setActivePart2Sub(sub)}
-                            className={`px-2 py-0.5 rounded-lg border text-[10px] font-bold transition-all ${badgeStyle} ${isCurrent ? 'ring-2 ring-primary shadow-xs scale-105' : ''}`}
+                            className={`px-2 py-0.5 rounded-full border text-[10px] font-bold transition-all ${badgeStyle} ${isCurrent ? 'ring-2 ring-primary scale-105' : ''}`}
                           >
                             {sub.toUpperCase()}: {val === true ? 'Đ' : val === false ? 'S' : '-'}
                           </button>
@@ -896,8 +949,8 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
 
                     {/* HÀNG DƯỚI: 2 NÚT ĐÚNG / SAI BẢN TO (40PX TOUCH TARGET) CHỐNG BẤM NHẦM */}
                     <div className="flex items-center space-x-2">
-                      <span className="font-extrabold text-xs text-gray-700 w-8">
-                        Ý {activePart2Sub.toUpperCase()}:
+                      <span className="font-bold text-xs text-slate-700 w-8">
+                        Ý {activePart2Sub}:
                       </span>
                       <button
                         type="button"
@@ -911,13 +964,13 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                             setActivePart2Sub('a');
                           }
                         }}
-                        className={`h-9 px-4 rounded-xl font-extrabold text-xs transition-all active:scale-90 flex items-center justify-center space-x-1 ${
+                        className={`h-9 px-4 rounded-full font-bold text-xs transition-all active:scale-90 flex items-center justify-center space-x-1 ${
                           answers?.part_2?.[currentQMeta.subIndex]?.[activePart2Sub] === true
-                            ? 'bg-primary text-white shadow-md ring-2 ring-emerald-300'
-                            : 'bg-emerald-50 text-primary-dark border border-emerald-300 hover:bg-emerald-100'
+                            ? 'bg-primary text-white shadow-sm ring-2 ring-blue-200'
+                            : 'bg-blue-50 text-primary border border-blue-200 hover:bg-blue-100'
                         }`}
                       >
-                        <span>ĐÚNG</span>
+                        <span>Đúng</span>
                       </button>
 
                       <button
@@ -932,13 +985,13 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                             setActivePart2Sub('a');
                           }
                         }}
-                        className={`h-9 px-4 rounded-xl font-extrabold text-xs transition-all active:scale-90 flex items-center justify-center space-x-1 ${
+                        className={`h-9 px-4 rounded-full font-bold text-xs transition-all active:scale-90 flex items-center justify-center space-x-1 ${
                           answers?.part_2?.[currentQMeta.subIndex]?.[activePart2Sub] === false
-                            ? 'bg-rose-500 text-white shadow-md ring-2 ring-rose-300'
-                            : 'bg-rose-50 text-rose-700 border border-rose-300 hover:bg-rose-100'
+                            ? 'bg-rose-500 text-white shadow-sm ring-2 ring-rose-200'
+                            : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
                         }`}
                       >
-                        <span>SAI</span>
+                        <span>Sai</span>
                       </button>
                     </div>
                   </div>
@@ -954,7 +1007,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                         const next = cur.startsWith('-') ? cur.slice(1) : `-${cur}`;
                         updateAnswer('part_3', currentQMeta.subIndex, next);
                       }}
-                      className="h-8 px-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-mono font-extrabold text-xs border border-gray-300 flex-shrink-0 active:scale-95"
+                      className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono font-bold text-xs border border-slate-300 flex-shrink-0 active:scale-95"
                       title="Đổi dấu âm (-)"
                     >
                       ±
@@ -966,7 +1019,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                       placeholder="4 ký tự"
                       value={answers?.part_3?.[currentQMeta.subIndex] || ''}
                       onChange={(e) => updateAnswer('part_3', currentQMeta.subIndex, e.target.value)}
-                      className="w-full text-xs px-2 py-1.5 bg-gray-50 border border-gray-300 rounded-xl font-mono text-center font-bold tracking-widest focus:bg-white focus:border-primary focus:outline-none"
+                      className="w-full text-xs px-2 py-1.5 bg-slate-50 border border-slate-300 rounded-2xl font-mono text-center font-bold tracking-widest focus:bg-white focus:border-primary focus:outline-none"
                     />
                     <button
                       type="button"
@@ -976,7 +1029,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                           updateAnswer('part_3', currentQMeta.subIndex, `${cur || '0'},`);
                         }
                       }}
-                      className="h-8 px-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-mono font-extrabold text-xs border border-gray-300 flex-shrink-0 active:scale-95"
+                      className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-mono font-bold text-xs border border-slate-300 flex-shrink-0 active:scale-95"
                       title="Thêm dấu phẩy thập phân (,)"
                     >
                       ,
@@ -989,11 +1042,11 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
               <button
                 type="button"
                 onClick={() => setIsMobileGridOpen(true)}
-                className="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 flex flex-col items-center justify-center relative flex-shrink-0"
+                className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex flex-col items-center justify-center relative flex-shrink-0"
                 title="Mở ma trận câu hỏi"
               >
                 <LayoutGrid className="w-4 h-4 text-primary" />
-                <span className="text-[8px] font-bold text-gray-500">{countAnswered()}/{totalQuestions}</span>
+                <span className="text-[8px] font-bold text-slate-500 tabular-nums">{answeredCount}/{totalQuestions}</span>
               </button>
 
             </div>
@@ -1183,48 +1236,97 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
         <div 
           style={{ width: window.innerWidth >= 768 ? `${100 - splitRatio}%` : '100%' }} 
           className={`
-            fixed md:relative bottom-0 left-0 right-0 z-50 md:z-20 bg-[#FAFAFA] overflow-y-auto transition-transform duration-300 ease-out shadow-2xl md:shadow-none
+            fixed md:relative bottom-0 left-0 right-0 z-50 md:z-20 bg-[#F8FAFC] overflow-y-auto transition-transform duration-300 ease-out shadow-2xl md:shadow-none
             ${isMobileSheetOpen ? 'translate-y-0 h-[85vh] md:h-full border-t-2 md:border-t-0 border-primary rounded-t-3xl md:rounded-none' : 'translate-y-full md:translate-y-0 h-0 md:h-full'}
             md:block p-3 md:p-6
           `}
         >
-          <div className="md:hidden flex items-center justify-between pb-3 border-b border-gray-200 mb-4 sticky top-0 bg-[#FAFAFA] z-20 pt-1">
+          <div className="md:hidden flex items-center justify-between pb-3 border-b border-slate-200 mb-4 sticky top-0 bg-[#F8FAFC] z-20 pt-1">
             <div className="flex items-center space-x-2">
-              <span className="font-extrabold text-sm text-gray-900">Phiếu làm bài chi tiết</span>
-              <span className="text-xs font-bold text-gray-500">({countAnswered()}/{totalQuestions} câu)</span>
+              <span className="font-heading font-bold text-sm text-slate-900">Phiếu làm bài chi tiết</span>
+              <span className="text-xs font-semibold text-slate-500 tabular-nums">({answeredCount}/{totalQuestions} câu)</span>
             </div>
             <button
               onClick={() => setIsMobileSheetOpen(false)}
-              className="flex items-center space-x-1 bg-gray-200 hover:bg-gray-300 text-gray-700 px-3 py-1 rounded-full text-xs font-bold"
+              className="flex items-center space-x-1 bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1 rounded-full text-xs font-semibold"
             >
               <span>Thu gọn</span>
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="max-w-2xl mx-auto space-y-6 pb-28">
+          <div className="max-w-2xl mx-auto space-y-5 pb-28">
             
+            {/* DESKTOP QUESTION JUMP NAVIGATOR + LIVE PROGRESS BAR */}
+            {totalQuestions > 0 && (
+              <section className="hidden md:block bg-white border border-slate-200 rounded-3xl p-4 shadow-card space-y-3">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-heading font-bold text-slate-900">
+                    Bảng điều hướng câu hỏi
+                  </span>
+                  <span className="font-semibold text-slate-600 tabular-nums">
+                    Đã làm {answeredCount}/{totalQuestions} câu ({progressPercent}%)
+                  </span>
+                </div>
+                <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-primary rounded-full transition-all duration-300"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {questionItems.map((item) => {
+                    const isCurrent = activeDesktopQuestion === item.globalIdx;
+                    let pillCls = 'bg-slate-50 text-slate-700 border-slate-200 hover:border-primary';
+                    if (isSubmitted && item.reviewCorrect !== null) {
+                      pillCls = item.reviewCorrect
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                        : 'bg-rose-50 text-rose-700 border-rose-300';
+                    } else if (item.status === 'answered') {
+                      pillCls = 'bg-primary text-white border-primary';
+                    } else if (item.status === 'partial') {
+                      pillCls = 'bg-amber-50 text-amber-800 border-amber-300';
+                    }
+
+                    return (
+                      <button
+                        key={item.globalIdx}
+                        type="button"
+                        onClick={() => jumpToQuestion(item)}
+                        title={`${item.partTitle} · Câu ${item.subIndex}`}
+                        className={`min-w-[34px] h-8 px-2 rounded-full border text-xs font-bold tabular-nums transition-all ${pillCls} ${
+                          isCurrent ? 'ring-2 ring-blue-300' : ''
+                        }`}
+                      >
+                        {item.globalIdx}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             {/* THẺ ĐIỂM SAU NỘP */}
             {isSubmitted && (
-              <div className="bg-white border border-blue-200 rounded-3xl p-5 shadow-sm text-center relative overflow-hidden">
+              <div className="bg-white border border-blue-200 rounded-3xl p-5 shadow-card text-center relative overflow-hidden">
                 <div className="absolute top-0 left-0 right-0 h-1.5 bg-primary" />
-                <h3 className="text-base font-bold text-primary-dark">Bạn đã nộp bài thành công!</h3>
+                <h3 className="font-heading text-base font-bold text-primary">Bạn đã nộp bài thành công!</h3>
                 <div className="mt-2 flex items-baseline justify-center space-x-1">
-                  <span className="text-3xl md:text-4xl font-extrabold text-primary">{result ? result.score : '...'}</span>
-                  <span className="text-xs md:text-sm font-semibold text-gray-500">/ 10.0 điểm</span>
+                  <span className="text-3xl md:text-4xl font-extrabold text-primary tabular-nums">{result ? result.score : '...'}</span>
+                  <span className="text-xs md:text-sm font-semibold text-slate-500">/ 10.0 điểm</span>
                 </div>
               </div>
             )}
 
             {/* PHẦN I */}
             {p1Count > 0 && (
-              <section className="bg-white border border-[#EAEAEA] rounded-3xl p-4 md:p-5 shadow-sm">
-                <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+              <section className="bg-white border border-slate-200 rounded-3xl p-4 md:p-5 shadow-card">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                   <div>
-                    <h2 className="font-bold text-sm text-gray-900">PHẦN I. Trắc nghiệm 4 lựa chọn</h2>
-                    <p className="text-[11px] text-gray-400">Chọn 1 phương án đúng</p>
+                    <h2 className="font-heading font-bold text-sm text-slate-900">Phần I. Trắc nghiệm 4 lựa chọn</h2>
+                    <p className="text-[11px] text-slate-400">Chọn 1 phương án đúng</p>
                   </div>
-                  <span className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full font-bold">
+                  <span className="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-semibold">
                     {p1Count} câu
                   </span>
                 </div>
@@ -1236,12 +1338,12 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                     const correctKey = result?.answer_keys?.part_1?.[qIdx];
 
                     return (
-                      <div key={qIdx} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-none">
+                      <div key={qIdx} id={`exam-q-part_1-${qIdx}`} className="flex items-center justify-between py-2 border-b border-slate-50 last:border-none">
                         <div className="flex items-center space-x-2">
-                          <span className="font-bold text-xs md:text-sm text-gray-800 w-16">Câu {qIdx}:</span>
+                          <span className="font-bold text-xs md:text-sm text-slate-800 w-16 tabular-nums">Câu {qIdx}:</span>
                           {isSubmitted && (
                             qDetail?.is_correct 
-                              ? <span className="inline-flex items-center text-primary text-xs font-bold"><CheckCircle2 className="w-4 h-4 mr-1" /> Đúng</span>
+                              ? <span className="inline-flex items-center text-emerald-600 text-xs font-bold"><CheckCircle2 className="w-4 h-4 mr-1" /> Đúng</span>
                               : <span className="inline-flex items-center text-rose-500 text-xs font-bold"><XCircle className="w-4 h-4 mr-1" /> Sai (ĐS: {correctKey || '--'})</span>
                           )}
                         </div>
@@ -1252,19 +1354,22 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                             const isKey = isSubmitted && correctKey === opt;
                             const isWrong = isSubmitted && isSelected && !qDetail?.is_correct;
 
-                            let style = "border-gray-200 text-gray-700 hover:border-gray-400 bg-white active:scale-95";
+                            let style = "border-slate-200 text-slate-700 hover:border-slate-400 bg-white active:scale-95";
                             if (isSelected) style = "bg-primary border-primary text-white font-bold shadow-sm";
                             if (isSubmitted) {
-                              if (isKey) style = "bg-primary border-primary text-white font-bold ring-2 ring-emerald-300";
+                              if (isKey) style = "bg-emerald-600 border-emerald-600 text-white font-bold ring-2 ring-emerald-200";
                               else if (isWrong) style = "bg-rose-500 border-rose-500 text-white font-bold";
-                              else style = "border-gray-100 text-gray-300 opacity-40 bg-white";
+                              else style = "border-slate-100 text-slate-300 opacity-40 bg-white";
                             }
 
                             return (
                               <button
                                 key={opt}
                                 disabled={isSubmitted}
-                                onClick={() => updateAnswer('part_1', qIdx, opt)}
+                                onClick={() => {
+                                  setActiveDesktopQuestion(qIdx);
+                                  updateAnswer('part_1', qIdx, opt);
+                                }}
                                 className={`w-8 h-8 md:w-10 md:h-10 rounded-full border text-xs md:text-sm font-bold flex items-center justify-center transition-all ${style}`}
                               >
                                 {opt}
@@ -1281,28 +1386,28 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
 
             {/* PHẦN II */}
             {p2Count > 0 && (
-              <section className="bg-white border border-[#EAEAEA] rounded-3xl p-4 md:p-5 shadow-sm">
-                <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+              <section className="bg-white border border-slate-200 rounded-3xl p-4 md:p-5 shadow-card">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                   <div>
-                    <h2 className="font-bold text-sm text-gray-900">PHẦN II. Trắc nghiệm Đúng / Sai</h2>
-                    <p className="text-[11px] text-gray-400">Chọn Đúng/Sai cho từng ý a, b, c, d</p>
+                    <h2 className="font-heading font-bold text-sm text-slate-900">Phần II. Trắc nghiệm Đúng / Sai</h2>
+                    <p className="text-[11px] text-slate-400">Chọn Đúng/Sai cho từng ý a, b, c, d</p>
                   </div>
-                  <span className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full font-bold">
+                  <span className="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-semibold">
                     {p2Count} câu
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4">
                   {Array.from({ length: p2Count }, (_, i) => i + 1).map((qIdx) => (
-                    <div key={qIdx} className="bg-[#FAFAFA] p-3.5 md:p-5 rounded-3xl border border-gray-200/80 shadow-xs flex flex-col justify-between overflow-hidden">
-                      <div className="flex justify-between items-center mb-3 pb-2 border-b border-gray-200/60">
-                        <span className="font-extrabold text-sm md:text-base text-gray-900">Câu {qIdx}</span>
+                    <div key={qIdx} id={`exam-q-part_2-${qIdx}`} className="bg-slate-50 p-3.5 md:p-5 rounded-2xl border border-slate-200 flex flex-col justify-between overflow-hidden">
+                      <div className="flex justify-between items-center mb-3 pb-2 border-b border-slate-200/70">
+                        <span className="font-heading font-bold text-sm md:text-base text-slate-900 tabular-nums">Câu {qIdx}</span>
                         {isSubmitted ? (
                           <span className="text-xs font-bold text-primary">
                             +{result?.score_details?.part_2?.[qIdx]?.score || 0}đ ({result?.score_details?.part_2?.[qIdx]?.correct_count || 0}/4 ý đúng)
                           </span>
                         ) : (
-                          <span className="text-[11px] text-gray-400 font-medium">4 ý a, b, c, d</span>
+                          <span className="text-[11px] text-slate-400 font-medium">4 ý a, b, c, d</span>
                         )}
                       </div>
 
@@ -1315,13 +1420,13 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                           return (
                             <div 
                               key={sub} 
-                              className="flex items-center justify-between gap-2 py-2.5 px-3.5 rounded-2xl bg-white border border-gray-200/70 hover:border-gray-300 transition-all shadow-xs overflow-hidden"
+                              className="flex items-center justify-between gap-2 py-2.5 px-3.5 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 transition-all overflow-hidden"
                             >
                               <div className="flex items-center space-x-2 flex-wrap gap-y-1 min-w-0">
-                                <span className="font-extrabold text-xs sm:text-sm text-gray-800 whitespace-nowrap flex-shrink-0">Ý {sub})</span>
+                                <span className="font-bold text-xs sm:text-sm text-slate-800 whitespace-nowrap flex-shrink-0">Ý {sub})</span>
                                 {isSubmitted && (
                                   isCorrect ? (
-                                    <span className="inline-flex items-center text-primary text-xs font-bold whitespace-nowrap flex-shrink-0">
+                                    <span className="inline-flex items-center text-emerald-600 text-xs font-bold whitespace-nowrap flex-shrink-0">
                                       <CheckCircle2 className="w-4 h-4 mr-1 flex-shrink-0" /> Đúng
                                     </span>
                                   ) : (
@@ -1332,32 +1437,38 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                                 )}
 
                                 {isSubmitted && (
-                                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-emerald-50 text-primary-dark border border-emerald-200 whitespace-nowrap flex-shrink-0">
+                                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap flex-shrink-0">
                                     ĐS: {correctVal === true ? 'Đúng' : correctVal === false ? 'Sai' : '--'}
                                   </span>
                                 )}
                               </div>
 
                               <div className="flex-shrink-0 ml-auto">
-                                <div className="inline-flex rounded-2xl p-1 bg-gray-100 border border-gray-200/80 space-x-1.5 shadow-2xs">
+                                <div className="inline-flex rounded-full p-1 bg-slate-100 border border-slate-200 space-x-1">
                                   <button
                                     disabled={isSubmitted}
-                                    onClick={() => updateAnswer('part_2', qIdx, true, sub)}
-                                    className={`min-w-[55px] sm:min-w-[65px] h-8 sm:h-9 text-xs sm:text-sm font-bold rounded-xl transition-all active:scale-95 flex items-center justify-center space-x-1 whitespace-nowrap flex-shrink-0 ${
+                                    onClick={() => {
+                                      setActiveDesktopQuestion(p1Count + qIdx);
+                                      updateAnswer('part_2', qIdx, true, sub);
+                                    }}
+                                    className={`min-w-[55px] sm:min-w-[65px] h-8 sm:h-9 text-xs sm:text-sm font-bold rounded-full transition-all active:scale-95 flex items-center justify-center space-x-1 whitespace-nowrap flex-shrink-0 ${
                                       val === true 
-                                        ? (isSubmitted && !isCorrect ? 'bg-rose-500 text-white' : 'bg-primary text-white shadow-md ring-2 ring-emerald-300')
-                                        : (isSubmitted && correctVal === true ? 'border-2 border-primary text-primary bg-emerald-50 font-bold' : 'text-gray-600 hover:text-black hover:bg-white/80')
+                                        ? (isSubmitted && !isCorrect ? 'bg-rose-500 text-white' : 'bg-primary text-white shadow-sm ring-2 ring-blue-200')
+                                        : (isSubmitted && correctVal === true ? 'border-2 border-emerald-600 text-emerald-700 bg-emerald-50 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-white')
                                     }`}
                                   >
                                     <span>Đúng</span>
                                   </button>
                                   <button
                                     disabled={isSubmitted}
-                                    onClick={() => updateAnswer('part_2', qIdx, false, sub)}
-                                    className={`min-w-[55px] sm:min-w-[65px] h-8 sm:h-9 text-xs sm:text-sm font-bold rounded-xl transition-all active:scale-95 flex items-center justify-center space-x-1 whitespace-nowrap flex-shrink-0 ${
+                                    onClick={() => {
+                                      setActiveDesktopQuestion(p1Count + qIdx);
+                                      updateAnswer('part_2', qIdx, false, sub);
+                                    }}
+                                    className={`min-w-[55px] sm:min-w-[65px] h-8 sm:h-9 text-xs sm:text-sm font-bold rounded-full transition-all active:scale-95 flex items-center justify-center space-x-1 whitespace-nowrap flex-shrink-0 ${
                                       val === false 
-                                        ? (isSubmitted && !isCorrect ? 'bg-rose-500 text-white' : 'bg-primary text-white shadow-md ring-2 ring-emerald-300')
-                                        : (isSubmitted && correctVal === false ? 'border-2 border-rose-500 text-rose-600 bg-rose-50 font-bold' : 'text-gray-600 hover:text-black hover:bg-white/80')
+                                        ? (isSubmitted && !isCorrect ? 'bg-rose-500 text-white' : 'bg-primary text-white shadow-sm ring-2 ring-blue-200')
+                                        : (isSubmitted && correctVal === false ? 'border-2 border-rose-500 text-rose-600 bg-rose-50 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-white')
                                     }`}
                                   >
                                     <span>Sai</span>
@@ -1376,13 +1487,13 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
 
             {/* PHẦN III */}
             {p3Count > 0 && (
-              <section className="bg-white border border-[#EAEAEA] rounded-3xl p-4 md:p-5 shadow-sm">
-                <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+              <section className="bg-white border border-slate-200 rounded-3xl p-4 md:p-5 shadow-card">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
                   <div>
-                    <h2 className="font-bold text-sm text-gray-900">PHẦN III. Trả lời ngắn</h2>
-                    <p className="text-[11px] text-gray-400">Điền số hoặc số thập phân</p>
+                    <h2 className="font-heading font-bold text-sm text-slate-900">Phần III. Trả lời ngắn</h2>
+                    <p className="text-[11px] text-slate-400">Điền số hoặc số thập phân</p>
                   </div>
-                  <span className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full font-bold">
+                  <span className="text-xs bg-slate-100 text-slate-700 px-3 py-1 rounded-full font-semibold">
                     {p3Count} câu
                   </span>
                 </div>
@@ -1394,12 +1505,12 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                     const correctKey = result?.answer_keys?.part_3?.[qIdx];
 
                     return (
-                      <div key={qIdx} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-none">
+                      <div key={qIdx} id={`exam-q-part_3-${qIdx}`} className="flex items-center justify-between py-2 border-b border-slate-50 last:border-none">
                         <div className="flex items-center space-x-2">
-                          <span className="font-bold text-xs md:text-sm text-gray-800 w-16">Câu {qIdx}:</span>
+                          <span className="font-bold text-xs md:text-sm text-slate-800 w-16 tabular-nums">Câu {qIdx}:</span>
                           {isSubmitted && (
                             qDetail?.is_correct 
-                              ? <CheckCircle2 className="w-4 h-4 text-primary" />
+                              ? <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                               : <XCircle className="w-4 h-4 text-rose-500" />
                           )}
                         </div>
@@ -1413,21 +1524,22 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                               disabled={isSubmitted}
                               placeholder="Tối đa 4 ký tự"
                               value={val}
+                              onFocus={() => setActiveDesktopQuestion(p1Count + p2Count + qIdx)}
                               onChange={(e) => updateAnswer('part_3', qIdx, e.target.value)}
-                              className={`w-full text-xs md:text-sm px-3 py-2 rounded-xl border font-mono text-center tracking-widest transition-all focus:outline-none ${
+                              className={`w-full text-xs md:text-sm px-3 py-2 rounded-2xl border font-mono text-center tracking-widest transition-all focus:outline-none ${
                                 isSubmitted 
-                                  ? (qDetail?.is_correct ? 'border-primary bg-emerald-50 font-bold' : 'border-rose-300 bg-rose-50')
-                                  : 'border-gray-200 focus:border-primary bg-white'
+                                  ? (qDetail?.is_correct ? 'border-emerald-400 bg-emerald-50 font-bold' : 'border-rose-300 bg-rose-50')
+                                  : 'border-slate-200 focus:border-primary bg-white'
                               }`}
                             />
                             {!isSubmitted && (
-                              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-mono text-gray-400 pointer-events-none">
+                              <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] font-mono text-slate-400 pointer-events-none">
                                 {String(val).length}/4
                               </span>
                             )}
                           </div>
                           {isSubmitted && (
-                            <span className="text-xs font-mono font-bold text-gray-600 bg-gray-100 px-2 py-1 rounded-lg whitespace-nowrap">
+                            <span className="text-xs font-mono font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full whitespace-nowrap">
                               ĐS: {correctKey || '--'}
                             </span>
                           )}
@@ -1440,13 +1552,13 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
             )}
 
             {isSubmitted && result?.answer_keys?.solutions && Object.values(result.answer_keys.solutions).some(hasSolution) && (
-              <section className="bg-white border border-[#EAEAEA] rounded-3xl p-4 md:p-5 shadow-sm">
-                <h2 className="font-bold text-sm text-gray-900 mb-3">Lời giải chi tiết</h2>
+              <section className="bg-white border border-slate-200 rounded-3xl p-4 md:p-5 shadow-card">
+                <h2 className="font-heading font-bold text-sm text-slate-900 mb-3">Lời giải chi tiết</h2>
                 <div className="space-y-3">
                   {Object.entries(result.answer_keys.solutions).filter(([, v]) => hasSolution(v)).map(([k, v]) => {
                     const n = Number(k);
                     const label = n <= p1Count ? `Câu ${n} (Phần I)` : n <= p1Count + p2Count ? `Câu ${n - p1Count} (Phần II)` : `Câu ${n - p1Count - p2Count} (Phần III)`;
-                    return <div key={k} className="border-b border-gray-100 pb-3 last:border-none"><SolutionView solution={v} label={label} /></div>;
+                    return <div key={k} className="border-b border-slate-100 pb-3 last:border-none"><SolutionView solution={v} label={label} /></div>;
                   })}
                 </div>
               </section>
@@ -1456,6 +1568,77 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
         </div>
 
       </div>
+
+      {/* DIALOG XÁC NHẬN NỘP BÀI KÈM DANH SÁCH CÂU CHƯA LÀM */}
+      <Dialog
+        open={isSubmitConfirmOpen}
+        onClose={() => !isSubmitting && setIsSubmitConfirmOpen(false)}
+        size="sm"
+        title="Xác nhận nộp bài"
+        icon={<Send className="w-5 h-5" />}
+        closeDisabled={isSubmitting}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setIsSubmitConfirmOpen(false)} disabled={isSubmitting}>
+              Kiểm tra lại
+            </Button>
+            <Button
+              onClick={async () => {
+                setIsSubmitConfirmOpen(false);
+                await handleFinalSubmit();
+              }}
+              loading={isSubmitting}
+            >
+              Nộp bài ngay
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-sm text-slate-600">
+          {unansweredQuestions.length === 0 ? (
+            <p className="text-slate-700 font-medium">
+              Bạn đã hoàn thành đầy đủ <b className="text-slate-900">{totalQuestions}/{totalQuestions}</b> câu hỏi. Xác nhận nộp bài để chấm điểm ngay?
+            </p>
+          ) : (
+            <>
+              <p className="text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl px-3.5 py-2.5 text-xs font-medium">
+                Còn <b>{unansweredQuestions.length}/{totalQuestions}</b> câu chưa hoàn thành. Bấm vào số câu bên dưới để quay lại làm nốt:
+              </p>
+              <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pt-1">
+                {unansweredQuestions.map((item) => (
+                  <button
+                    key={item.globalIdx}
+                    type="button"
+                    onClick={() => {
+                      setIsSubmitConfirmOpen(false);
+                      jumpToQuestion(item);
+                    }}
+                    className="px-3 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-primary border border-slate-200 text-xs font-semibold tabular-nums transition-colors"
+                  >
+                    Câu {item.globalIdx}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </Dialog>
+
+      {/* DIALOG XÁC NHẬN RỜI PHÒNG THI */}
+      <ConfirmDialog
+        open={isExitConfirmOpen}
+        onClose={() => setIsExitConfirmOpen(false)}
+        onConfirm={async () => {
+          setIsExitConfirmOpen(false);
+          await handleFinalSubmit();
+          onExit();
+        }}
+        tone="danger"
+        title="Rời phòng thi?"
+        confirmText="Thu bài & Thoát"
+        cancelText="Ở lại làm tiếp"
+        description="Hệ thống sẽ tự động thu bài và chấm điểm những câu bạn đã làm trước khi thoát."
+      />
     </div>
   );
 };

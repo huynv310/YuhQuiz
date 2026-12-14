@@ -6,6 +6,7 @@ import { getQuestionImageUrl, uploadSolutionFile, MAX_SOLUTION_FILES, SolutionFi
 import { SUBJECT_PRESETS, GRADES } from '../../constants/subjectPresets';
 import { DIFFICULTY_LABELS } from '../../constants/chapters';
 import { parseHashtags } from '../../utils/hashtags';
+import { Button, Dialog, useToast } from '../ui';
 
 interface Props {
   question: any;
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export const EditQuestionModal: React.FC<Props> = ({ question: q, userId, tagHints, onClose, onSaved }) => {
+  const toast = useToast();
   const [subject, setSubject] = useState<string>(q.subject || 'Toán');
   const [grade, setGrade] = useState<number>(q.grade || 12);
   const [tags, setTags] = useState((q.topic_tags || []).map((t: string) => `#${t}`).join(' '));
@@ -58,6 +60,7 @@ export const EditQuestionModal: React.FC<Props> = ({ question: q, userId, tagHin
     setBusy(false);
     if (err) return setError('Không lưu được: ' + err.message);
     triggerStorageCleanup();
+    toast.success('Đã lưu cập nhật câu hỏi.');
     onSaved();
     onClose();
   };
@@ -65,13 +68,25 @@ export const EditQuestionModal: React.FC<Props> = ({ question: q, userId, tagHin
   const p2 = (key.toUpperCase() + 'TTTT').slice(0, 4).split('');
 
   return (
-    <div className="fixed inset-0 z-50 yq-overlay flex items-center justify-center p-3">
-      <div className="glass-panel rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-y-auto p-5 space-y-3 text-sm">
-        <div className="flex items-center justify-between">
-          <h3 className="font-extrabold text-lg">Sửa câu hỏi</h3>
-          <button onClick={onClose} aria-label="Đóng"><X className="w-5 h-5" /></button>
-        </div>
-        <img src={getQuestionImageUrl(q.content_image_url)} alt="" className="w-full max-h-56 object-contain rounded-xl border bg-white" />
+    <Dialog
+      open
+      onClose={onClose}
+      size="xl"
+      title="Sửa câu hỏi"
+      closeDisabled={busy}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Hủy
+          </Button>
+          <Button onClick={save} loading={busy}>
+            {busy ? 'Đang xử lý…' : 'Lưu thay đổi'}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3 text-sm">
+        <img src={getQuestionImageUrl(q.content_image_url)} alt="" className="w-full max-h-56 object-contain rounded-2xl border border-slate-200 bg-white" />
         <p className="text-xs text-slate-500">Ảnh đề không đổi được (hãy xóa và cắt lại nếu cần). Đề đã tạo từ câu này giữ nguyên đáp án cũ.</p>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -142,12 +157,8 @@ export const EditQuestionModal: React.FC<Props> = ({ question: q, userId, tagHin
           <input type="checkbox" checked={practice} onChange={e => setPractice(e.target.checked)} /> Cho phép học sinh luyện tập câu này
         </label>
 
-        {error && <div role="alert" className="text-rose-600">{error}</div>}
-        <div className="flex justify-end gap-2">
-          <button onClick={onClose} className="btn btn-secondary">Hủy</button>
-          <button onClick={save} disabled={busy} className="btn btn-primary">{busy ? 'Đang xử lý…' : 'Lưu thay đổi'}</button>
-        </div>
+        {error && <div role="alert" className="text-rose-600 text-xs font-medium bg-rose-50 border border-rose-200 rounded-2xl px-3.5 py-2">{error}</div>}
       </div>
-    </div>
+    </Dialog>
   );
 };

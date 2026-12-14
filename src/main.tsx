@@ -1,8 +1,10 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import { BrowserRouter } from 'react-router-dom';
+import { AlertTriangle } from 'lucide-react';
 import App from './App';
 import './index.css';
-import { AmbientBackground } from './components/AmbientBackground';
+import { ToastProvider } from './components/ui';
 import { initGlassPointer, initModalBehavior } from './lib/motion';
 import { installGlobalErrorReporting, reportError } from './lib/reportError';
 initGlassPointer();
@@ -31,13 +33,13 @@ class GlobalErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#FAFAFA] flex flex-col items-center justify-center p-6 text-[#121212] font-sans">
-          <div className="bg-white p-8 rounded-3xl border border-gray-200 shadow-xl max-w-lg w-full text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
-              ⚠️
+        <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6 text-slate-900 font-sans">
+          <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm max-w-lg w-full text-center space-y-4">
+            <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-6 h-6" />
             </div>
-            <h2 className="text-lg font-extrabold text-gray-900">Giao diện gặp sự cố tạm thời</h2>
-            <p className="text-xs text-gray-500">
+            <h2 className="text-lg font-bold text-slate-900">Giao diện gặp sự cố tạm thời</h2>
+            <p className="text-sm text-slate-500">
               Vui lòng làm mới trang để tiếp tục. Nếu vẫn còn lỗi, hãy liên hệ hỗ trợ.
             </p>
             <button
@@ -45,9 +47,9 @@ class GlobalErrorBoundary extends React.Component<
                 localStorage.removeItem('active_exam_session');
                 window.location.href = '/';
               }}
-              className="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all"
+              className="bg-primary hover:bg-primary-dark text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition-colors"
             >
-              Về Trang Chủ An Toàn
+              Về trang chủ an toàn
             </button>
           </div>
         </div>
@@ -60,8 +62,11 @@ class GlobalErrorBoundary extends React.Component<
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <GlobalErrorBoundary>
-      <AmbientBackground />
-      <App />
+      <ToastProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </ToastProvider>
     </GlobalErrorBoundary>
   </React.StrictMode>
 );

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { X, Plus, Trash2, Shuffle, Loader2 } from 'lucide-react';
+import { Plus, Trash2, Shuffle, Loader2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getQuestionImageUrl } from '../../lib/imageUpload';
 import { DIFFICULTY_LABELS } from '../../constants/chapters';
 import { SUBJECT_PRESETS, GRADES } from '../../constants/subjectPresets';
 import { pickRandomByMatrix, assembleExam, MatrixRow, Part } from '../../utils/autoGen';
 import { compileExamPdf } from '../../utils/pdfCompiler';
+import { Button, Dialog } from '../ui';
 
 interface Props {
   questions: any[];
@@ -120,77 +121,109 @@ export const AutoGenExamModal: React.FC<Props> = ({ questions, currentUser, onCl
   };
 
   return (
-    <div className="fixed inset-0 z-50 yq-overlay flex items-center justify-center p-4">
-      <div className="glass-panel rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-auto p-5 space-y-4 text-sm">
-        <div className="flex items-center justify-between">
-          <h2 className="font-bold text-base flex items-center gap-2"><Shuffle className="w-4 h-4" /> Tạo đề ngẫu nhiên theo ma trận</h2>
-          <button onClick={onClose} aria-label="Đóng"><X className="w-5 h-5" /></button>
-        </div>
-
+    <Dialog
+      open
+      onClose={onClose}
+      size="xl"
+      title="Tạo đề ngẫu nhiên theo ma trận"
+      icon={<Shuffle className="w-5 h-5" />}
+      closeDisabled={busy}
+      footer={
+        doneId ? (
+          <Button onClick={onClose} className="w-full">
+            Đóng
+          </Button>
+        ) : (
+          <>
+            <Button variant="secondary" onClick={onClose} disabled={busy}>
+              Hủy
+            </Button>
+            <Button onClick={generate} loading={busy}>
+              {busy ? 'Đang xử lý...' : 'Tạo đề'}
+            </Button>
+          </>
+        )
+      }
+    >
+      <div className="space-y-4 text-sm">
         {doneId ? (
-          <div className="space-y-3">
-            <p className="text-emerald-700 font-semibold">Đã tạo đề thi thành công (Mã đề: <span className="font-mono font-bold">{doneId}</span>). Đề đã được ghép file PDF chuẩn để xem và in ấn trong tab "Kho đề thi".</p>
-            <button onClick={onClose} className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold">Đóng</button>
+          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800">
+            <p className="font-semibold">
+              Đã tạo đề thi thành công (Mã đề: <span className="font-mono font-bold">{doneId}</span>). Đề đã được ghép file PDF chuẩn để xem và in ấn trong tab "Kho đề thi".
+            </p>
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-[1fr_140px_120px_100px] gap-2">
-              <label className="col-span-2 sm:col-span-1">Tên đề<input value={title} onChange={e => setTitle(e.target.value)} className="mt-1 w-full border rounded-lg px-3 py-2" /></label>
-              <label>Môn
-                <select value={subject} onChange={e => setSubject(e.target.value)} className="mt-1 w-full border rounded-lg px-2 py-2">
+            <div className="grid grid-cols-2 sm:grid-cols-[1fr_140px_120px_100px] gap-2.5">
+              <label className="col-span-2 sm:col-span-1 text-xs font-semibold text-slate-700">
+                Tên đề
+                <input value={title} onChange={e => setTitle(e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2 text-sm font-normal focus:outline-none focus:border-primary focus:bg-white" />
+              </label>
+              <label className="text-xs font-semibold text-slate-700">
+                Môn
+                <select value={subject} onChange={e => setSubject(e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-sm font-normal focus:outline-none focus:border-primary">
                   {Object.keys(SUBJECT_PRESETS).map(s => <option key={s}>{s}</option>)}
                 </select>
               </label>
-              <label>Khối *
-                <select value={grade} onChange={e => setGrade(e.target.value ? Number(e.target.value) : '')} className="mt-1 w-full border rounded-lg px-2 py-2">
+              <label className="text-xs font-semibold text-slate-700">
+                Khối *
+                <select value={grade} onChange={e => setGrade(e.target.value ? Number(e.target.value) : '')} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-sm font-normal focus:outline-none focus:border-primary">
                   <option value="">— Chọn —</option>
                   {GRADES.map(g => <option key={g} value={g}>Khối {g}</option>)}
                 </select>
               </label>
-              <label>Phút<input type="number" min={1} value={duration} onChange={e => setDuration(Number(e.target.value) || 1)} className="mt-1 w-full border rounded-lg px-3 py-2" /></label>
+              <label className="text-xs font-semibold text-slate-700">
+                Phút
+                <input type="number" min={1} value={duration} onChange={e => setDuration(Number(e.target.value) || 1)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-sm font-normal focus:outline-none focus:border-primary" />
+              </label>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {rows.map((r, i) => (
-                <div key={i} className="grid grid-cols-[90px_1fr_130px_80px_auto] gap-2 items-center">
-                  <select value={r.part} onChange={e => update(i, { part: Number(e.target.value) as Part })} className="border rounded-lg px-2 py-2">
+                <div key={i} className="grid grid-cols-[95px_1fr_135px_80px_auto] gap-2 items-center">
+                  <select value={r.part} onChange={e => update(i, { part: Number(e.target.value) as Part })} className="bg-slate-50 border border-slate-200 rounded-2xl px-2.5 py-2 text-xs">
                     <option value={1}>Phần I</option><option value={2}>Phần II</option><option value={3}>Phần III</option>
                   </select>
-                  <select value={r.tag} onChange={e => update(i, { tag: e.target.value })} className="border rounded-lg px-2 py-2">
+                  <select value={r.tag} onChange={e => update(i, { tag: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-2xl px-2.5 py-2 text-xs">
                     <option value="">Mọi #tag</option>
                     {tags.map(c => <option key={c} value={c}>#{c}</option>)}
                   </select>
-                  <select value={r.difficulty} onChange={e => update(i, { difficulty: Number(e.target.value) })} className="border rounded-lg px-2 py-2">
+                  <select value={r.difficulty} onChange={e => update(i, { difficulty: Number(e.target.value) })} className="bg-slate-50 border border-slate-200 rounded-2xl px-2.5 py-2 text-xs">
                     {[1, 2, 3, 4].map(d => <option key={d} value={d}>{DIFFICULTY_LABELS[d]}</option>)}
                   </select>
-                  <input type="number" min={1} max={100} value={r.count} onChange={e => update(i, { count: Math.min(100, Math.max(1, Number(e.target.value) || 1)) })} className="border rounded-lg px-2 py-2" />
-                  <button onClick={() => setRows(prev => prev.filter((_, idx) => idx !== i))} disabled={rows.length === 1} aria-label="Xóa dòng" className="text-rose-500 disabled:opacity-30"><Trash2 className="w-4 h-4" /></button>
-                  <p className="col-span-5 -mt-1 text-xs text-slate-400">Kho có {available(r)} câu phù hợp</p>
+                  <input type="number" min={1} max={100} value={r.count} onChange={e => update(i, { count: Math.min(100, Math.max(1, Number(e.target.value) || 1)) })} className="bg-slate-50 border border-slate-200 rounded-2xl px-2.5 py-2 text-xs text-center font-mono" />
+                  <button
+                    type="button"
+                    onClick={() => setRows(prev => prev.filter((_, idx) => idx !== i))}
+                    disabled={rows.length === 1}
+                    aria-label="Xóa dòng"
+                    className="w-8 h-8 rounded-full hover:bg-rose-50 text-rose-500 flex items-center justify-center disabled:opacity-30"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                  <p className="col-span-5 -mt-1 text-xs text-slate-400 pl-1">Kho có {available(r)} câu phù hợp</p>
                 </div>
               ))}
-              <button onClick={() => setRows(prev => [...prev, { part: 1 as Part, tag: '', difficulty: 1, count: 5 }])} className="px-3 py-1.5 border rounded-lg flex items-center gap-1"><Plus className="w-4 h-4" /> Thêm dòng ma trận</button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setRows(prev => [...prev, { part: 1 as Part, tag: '', difficulty: 1, count: 5 }])}
+                leftIcon={<Plus className="w-4 h-4" />}
+              >
+                Thêm dòng ma trận
+              </Button>
             </div>
 
-            {error && <p className="text-rose-600 font-semibold">{error}</p>}
+            {error && <p className="text-rose-600 text-xs font-semibold bg-rose-50 border border-rose-200 rounded-2xl px-3.5 py-2">{error}</p>}
             {busy && progressMsg && (
-              <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl">
-                <Loader2 className="w-4 h-4 animate-spin text-emerald-600 flex-shrink-0" />
+              <div className="flex items-center gap-2 text-xs text-blue-700 bg-blue-50 border border-blue-200 p-3 rounded-2xl">
+                <Loader2 className="w-4 h-4 animate-spin text-primary flex-shrink-0" />
                 <span>{progressMsg}</span>
               </div>
             )}
-            <button onClick={generate} disabled={busy} className="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold disabled:opacity-50 flex items-center justify-center gap-2">
-              {busy ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Đang xử lý...</span>
-                </>
-              ) : (
-                'Tạo đề'
-              )}
-            </button>
           </>
         )}
       </div>
-    </div>
+    </Dialog>
   );
 };

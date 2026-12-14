@@ -1,48 +1,150 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { 
-  BookOpen, Users, Clock, Award, Trophy, TrendingUp, 
-  Calendar, CheckCircle2, ArrowRight, Plus, RefreshCw, LogOut, 
-  GraduationCap, School, ShieldCheck, Eye, Sparkles, Filter, 
-  Layers, CheckCircle, Download, RotateCcw } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Users,
+  Clock,
+  Trophy,
+  ArrowRight,
+  Plus,
+  Eye,
+  Download,
+  RotateCcw,
+  KeyRound,
+  Lock,
+  Globe,
+  Building2,
+  QrCode,
+} from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { Exam, Submission } from '../../types/exam';
+import { Exam } from '../../types/exam';
 import { JoinClassModal } from '../JoinClassModal';
 import { LeaderboardModal } from '../LeaderboardModal';
+import { QrScannerModal } from '../QrScannerModal';
+import { SchoolCombobox } from '../SchoolCombobox';
+import { SchoolContextOption } from '../AppShell';
 import { SUBJECT_PRESETS } from '../../constants/subjectPresets';
 import { RescuePanel } from './RescuePanel';
 import { downloadRescue } from '../../lib/rescue';
-import { ExamSearchBar, ExamIdChips, SubjectGroups, filterExams } from '../SubjectGroups';
+import { ExamSearchBar, filterExams } from '../SubjectGroups';
 import { RankBadge } from '../RankBadge';
 import { useMyRank } from '../../hooks/useMyRank';
+import { canonicalSchoolName, normalizeSchoolKey } from '../../lib/schools';
+import { Badge, Button, Card, Tabs } from '../ui';
 
-interface StudentPortalProps {
+interface ExamListProps {
   currentUser: any;
   profile?: any;
+  section?: 'exams' | 'classes' | 'history';
+  selectedSchoolContext?: string;
+  schoolOptions?: SchoolContextOption[];
   onReviewExam?: (examId: string, studentName: string, className: string, school: string, submissionId?: string) => void;
   onStartExam: (examId: string, studentName: string, className: string, school: string) => void;
   onLogout: () => void;
   onSwitchToTeacher?: () => void;
 }
 
-export const ExamList: React.FC<StudentPortalProps> = ({
+type ExamScopeTab = 'todo' | 'public';
+type AttemptFilter = 'all' | 'todo' | 'done';
+
+const PAGE_SIZE = 12;
+
+type TimeState = 'ongoing' | 'upcoming' | 'always' | 'ended';
+
+function getExamTimeState(ex: any, nowMs: number): {
+  state: TimeState;
+  label: string;
+  tone: string;
+  sortRank: number;
+  urgencyMs: number;
+} {
+  const startMs = ex.start_at ? new Date(ex.start_at).getTime() : null;
+  const endMs = ex.end_at ? new Date(ex.end_at).getTime() : null;
+
+  if (endMs && nowMs > endMs) {
+    return {
+      state: 'ended',
+      label: 'Đã đóng',
+      tone: 'bg-slate-100 text-slate-600 border-slate-200',
+      sortRank: 3,
+      urgencyMs: Number.MAX_SAFE_INTEGER,
+    };
+  }
+  if (startMs && nowMs < startMs) {
+    const startDate = new Date(startMs);
+    const timeStr = startDate.toLocaleString('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+    });
+    return {
+      state: 'upcoming',
+      label: `Mở ${timeStr}`,
+      tone: 'bg-amber-50 text-amber-800 border-amber-200',
+      sortRank: 2,
+      urgencyMs: startMs - nowMs,
+    };
+  }
+  if (endMs) {
+    const diffMin = Math.max(1, Math.round((endMs - nowMs) / 60000));
+    const remainLabel =
+      diffMin < 60
+        ? `Đang mở · Còn ${diffMin} phút`
+        : diffMin < 24 * 60
+          ? `Đang mở · Còn ${Math.floor(diffMin / 60)} giờ`
+          : `Đang mở · Còn ${Math.floor(diffMin / (24 * 60))} ngày`;
+    return {
+      state: 'ongoing',
+      label: remainLabel,
+      tone:
+        diffMin <= 180
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      sortRank: 0,
+      urgencyMs: endMs - nowMs,
+    };
+  }
+  return {
+    state: 'always',
+    label: 'Mở tự do',
+    tone: 'bg-blue-50 text-blue-700 border-blue-200',
+    sortRank: 1,
+    urgencyMs: Number.MAX_SAFE_INTEGER - 1,
+  };
+}
+
+function getQuestionCount(ex: any): number {
+  const secs = ex?.config?.sections;
+  if (!Array.isArray(secs)) return 0;
+  return secs.reduce((sum: number, s: any) => sum + (Number(s?.question_count) || 0), 0);
+}
+
+export const ExamList: React.FC<ExamListProps> = ({
   currentUser,
   profile,
+  section = 'exams',
+  selectedSchoolContext = 'all',
   onStartExam,
   onReviewExam,
-  onLogout,
-  onSwitchToTeacher,
 }) => {
-  const [activeTab, setActiveTab] = useState<'exams' | 'classes' | 'history'>('exams');
+  const navigate = useNavigate();
   const [exams, setExams] = useState<any[]>([]);
   const [joinedClasses, setJoinedClasses] = useState<any[]>([]);
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Tab lọc theo từng lớp học (YÊU CẦU: PHÂN LOẠI RIÊNG THEO LỚP)
+  const [scopeTab, setScopeTab] = useState<ExamScopeTab>('todo');
   const [selectedClassTab, setSelectedClassTab] = useState<string>('all');
   const [examQuery, setExamQuery] = useState('');
   const [examGrade, setExamGrade] = useState<number | 'all'>('all');
   const [examSubject, setExamSubject] = useState('all');
+  const [publicSchoolFilter, setPublicSchoolFilter] = useState('');
+  const [attemptFilter, setAttemptFilter] = useState<AttemptFilter>('all');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  // Quick join by 6-char code
+  const [quickCode, setQuickCode] = useState('');
+  const [isQrOpen, setIsQrOpen] = useState(false);
 
   // Modals
   const [isJoinClassOpen, setIsJoinClassOpen] = useState(false);
@@ -50,49 +152,10 @@ export const ExamList: React.FC<StudentPortalProps> = ({
   const [exportErrors, setExportErrors] = useState<Record<string, string>>({});
   const { rank } = useMyRank(currentUser?.id, 'student');
 
-  // Quản lý thu gọn thanh thông tin trên điện thoại khi cuộn xuống, chỉ mở rộng lại khi cuộn hoàn toàn về đầu trang
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [isMobileHeroCollapsed, setIsMobileHeroCollapsed] = useState(false);
-
-  useEffect(() => {
-    const rootEl = containerRef.current;
-    const scrollTarget: HTMLElement | Window = rootEl?.closest('main') || window;
-    let rafId = 0;
-
-    const getScrollTop = () => {
-      if (scrollTarget === window) {
-        return window.scrollY || document.documentElement.scrollTop || 0;
-      }
-      return (scrollTarget as HTMLElement).scrollTop || 0;
-    };
-
-    const handleScroll = () => {
-      if (rafId) return;
-      rafId = window.requestAnimationFrame(() => {
-        rafId = 0;
-        const y = getScrollTop();
-        setIsMobileHeroCollapsed(prev => {
-          // Chỉ khi cuộn hoàn toàn về đầu trang (y <= 6px) mới mở rộng chi tiết trở lại
-          if (prev) return y > 6;
-          // Khi lướt xuống quá 24px thì thu gọn thành 1 thanh bar
-          return y > 24;
-        });
-      });
-    };
-
-    scrollTarget.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      scrollTarget.removeEventListener('scroll', handleScroll);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, []);
-
   const loadStudentData = async () => {
     if (!currentUser?.id) return;
     setIsLoading(true);
-
     try {
-      // 1. Tải danh sách lớp học học sinh đã tham gia
       const { data: mems } = await supabase
         .from('class_memberships')
         .select('*')
@@ -100,7 +163,6 @@ export const ExamList: React.FC<StudentPortalProps> = ({
 
       let classes: any[] = [];
       const classIds = (mems || []).map((m: any) => m.class_id).filter(Boolean);
-
       if (classIds.length > 0) {
         const { data: classList } = await supabase
           .from('classrooms')
@@ -110,18 +172,15 @@ export const ExamList: React.FC<StudentPortalProps> = ({
       }
       setJoinedClasses(classes);
 
-      // Tạo bản đồ tra cứu tên lớp
-      const classNameMap = new Map<string, string>();
-      classes.forEach(c => classNameMap.set(c.id, c.name));
+      const classMap = new Map<string, any>();
+      classes.forEach((c) => classMap.set(c.id, c));
 
-      // 2. Tải danh sách đề thi công khai
       const { data: pubExams } = await supabase
         .from('public_exams')
         .select('*')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
 
-      // Lấy đề giao theo lớp kèm tên lớp cụ thể
       let assignedExams: any[] = [];
       if (classIds.length > 0) {
         const { data: assigns } = await supabase
@@ -139,41 +198,46 @@ export const ExamList: React.FC<StudentPortalProps> = ({
           if (assignedExList) {
             assignedExams = assignedExList.map((ex: any) => {
               const myAssigns = assigns.filter((a: any) => a.exam_id === ex.id);
-              const classNames = myAssigns.map((a: any) => classNameMap.get(a.class_id) || 'Lớp học');
+              const assignedCls = myAssigns.map((a: any) => classMap.get(a.class_id)).filter(Boolean);
+              const classNames = assignedCls.map((c: any) => c.name || 'Lớp học');
               const cIds = myAssigns.map((a: any) => a.class_id);
-
+              const classSchool = canonicalSchoolName(assignedCls[0]?.school);
+              const classSchoolId = assignedCls[0]?.school_id || null;
               return {
                 ...ex,
                 isAssigned: true,
                 assignedClassIds: cIds,
                 assignedClassNames: classNames,
+                school_name: canonicalSchoolName(ex.school_name) || classSchool || null,
+                school_id: ex.school_id || classSchoolId,
               };
             });
           }
         }
       }
 
-      // Gộp và loại bỏ trùng lặp
       const examMap = new Map<string, any>();
-      (pubExams || []).forEach(e => {
+      (pubExams || []).forEach((e) => {
+        const isSchool = e.visibility === 'school';
         if (!e.is_private) {
-          examMap.set(e.id, { ...e, isAssigned: false });
+          examMap.set(e.id, {
+            ...e,
+            isAssigned: false,
+            isSchoolScoped: isSchool,
+            school_name: canonicalSchoolName(e.school_name) || null,
+          });
         }
       });
-      assignedExams.forEach(e => examMap.set(e.id, { ...e, isAssigned: true }));
-
+      assignedExams.forEach((e) => examMap.set(e.id, { ...e, isAssigned: true }));
       setExams(Array.from(examMap.values()));
 
-      // 3. TẢI LỊCH SỬ THI (CHỈ LỌC THEO student_id = currentUser.id ĐỂ CHỐNG FILTER INJECTION & TRÙNG TÊN)
       const { data: subs } = await supabase
         .from('submissions')
         .select('*')
         .eq('student_id', currentUser.id)
         .order('submitted_at', { ascending: false });
 
-      if (subs) {
-        setSubmissions(subs);
-      }
+      if (subs) setSubmissions(subs);
     } catch (err) {
       console.warn('Lỗi nạp dữ liệu học sinh:', err);
     } finally {
@@ -183,461 +247,773 @@ export const ExamList: React.FC<StudentPortalProps> = ({
 
   useEffect(() => {
     loadStudentData();
-  }, [currentUser]);
+  }, [currentUser]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Xem lại: chỉ đọc bài đã nộp, không tạo lượt làm mới. */
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [scopeTab, selectedClassTab, examQuery, examGrade, examSubject, publicSchoolFilter, attemptFilter, selectedSchoolContext]);
+
   const handleReviewOne = (ex: any, sub: any) => {
-    const sName = currentUser?.full_name || currentUser?.email?.split('@')[0] || 'Học sinh';
+    const sName = profile?.full_name || currentUser?.full_name || currentUser?.email?.split('@')[0] || 'Học sinh';
     const cName = ex.assignedClassNames?.[0] || joinedClasses[0]?.name || '12A';
-    const school = currentUser?.school || currentUser?.user_metadata?.school || 'THPT';
+    const school = canonicalSchoolName(profile?.school) || 'THPT';
     onReviewExam?.(ex.id, sub?.student_name || sName, sub?.class_name || cName, school, sub?.id);
   };
 
   const handleLaunchExam = (ex: any) => {
-    const sName = currentUser?.full_name || currentUser?.email?.split('@')[0] || 'Học sinh';
-    
-    // Nếu đề thi thuộc lớp cụ thể thì gán tên lớp đó
-    let cName = '12A';
-    if (ex.assignedClassNames && ex.assignedClassNames.length > 0) {
-      cName = ex.assignedClassNames[0];
-    } else if (joinedClasses.length > 0) {
-      cName = joinedClasses[0].name;
-    }
-
-    const school = currentUser?.school || currentUser?.user_metadata?.school || 'THPT';
+    const sName = profile?.full_name || currentUser?.full_name || currentUser?.email?.split('@')[0] || 'Học sinh';
+    const cName = ex.assignedClassNames?.[0] || joinedClasses[0]?.name || '12A';
+    const school = canonicalSchoolName(profile?.school) || 'THPT';
     onStartExam(ex.id, sName, cName, school);
   };
 
-  // Lọc theo Tab lớp đang chọn
-  const selectedClassObj = joinedClasses.find(c => c.id === selectedClassTab);
+  const handleQuickExamSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = quickCode.trim();
+    if (!raw) return;
+    const match = raw.match(/examId=([A-Za-z0-9-]+)|\/exam\/([A-Za-z0-9-]+)\/prep/i);
+    const code = (match?.[1] || match?.[2] || raw).trim().toUpperCase();
+    onStartExam(code, '', '', '');
+  };
+
+  const matchesSchoolContext = (itemSchoolId?: string | null, itemSchoolName?: string | null) => {
+    if (!selectedSchoolContext || selectedSchoolContext === 'all') return true;
+    if (itemSchoolId && itemSchoolId === selectedSchoolContext) return true;
+    const normItem = normalizeSchoolKey(canonicalSchoolName(itemSchoolName));
+    const normCtx = normalizeSchoolKey(selectedSchoolContext);
+    return Boolean(normItem && normCtx && normItem === normCtx);
+  };
+
+  const contextClasses = useMemo(
+    () => joinedClasses.filter((c) => matchesSchoolContext(c.school_id, c.school)),
+    [joinedClasses, selectedSchoolContext]
+  );
+
+  const submittedMap = useMemo(() => {
+    const map = new Map<string, any>();
+    submissions.forEach((s) => {
+      if (s.status === 'submitted' && !map.has(s.exam_id)) {
+        map.set(s.exam_id, s);
+      }
+    });
+    return map;
+  }, [submissions]);
+
+  const todoExams = useMemo(() => {
+    const nowMs = Date.now();
+    return exams
+      .filter((e) => {
+        if (!(e.isAssigned || e.isSchoolScoped)) return false;
+        if (!matchesSchoolContext(e.school_id, e.school_name)) return false;
+        if (selectedClassTab !== 'all' && !e.assignedClassIds?.includes(selectedClassTab)) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const aDone = submittedMap.has(a.id) ? 1 : 0;
+        const bDone = submittedMap.has(b.id) ? 1 : 0;
+        if (aDone !== bDone) return aDone - bDone;
+        const ta = getExamTimeState(a, nowMs);
+        const tb = getExamTimeState(b, nowMs);
+        if (ta.sortRank !== tb.sortRank) return ta.sortRank - tb.sortRank;
+        return ta.urgencyMs - tb.urgencyMs;
+      });
+  }, [exams, selectedSchoolContext, selectedClassTab, submittedMap]);
+
+  const publicPoolExams = useMemo(() => {
+    return exams.filter((e) => !e.isAssigned && !e.isSchoolScoped && !e.is_private);
+  }, [exams]);
+
+  // Nếu chưa có bài lớp/trường giao và có đề công khai, tự mở tab phù hợp hoặc giữ tab rõ ràng
+  useEffect(() => {
+    if (!isLoading && todoExams.length === 0 && publicPoolExams.length > 0 && selectedClassTab === 'all') {
+      setScopeTab('public');
+    }
+  }, [isLoading, todoExams.length, publicPoolExams.length, selectedClassTab]);
+
+  const activePool = scopeTab === 'todo' ? todoExams : publicPoolExams;
+
+  const subjectCounts = useMemo(() => {
+    const base = filterExams(
+      activePool,
+      examQuery,
+      examGrade,
+      'all',
+      scopeTab === 'public' ? publicSchoolFilter || 'all' : 'all'
+    ).filter((ex) => {
+      if (attemptFilter === 'todo') return !submittedMap.has(ex.id);
+      if (attemptFilter === 'done') return submittedMap.has(ex.id);
+      return true;
+    });
+    const map = new Map<string, number>();
+    base.forEach((e) => map.set(e.subject, (map.get(e.subject) || 0) + 1));
+    const order = Object.keys(SUBJECT_PRESETS);
+    return Array.from(map.entries()).sort(([a], [b]) => {
+      const ia = order.indexOf(a),
+        ib = order.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'vi');
+    });
+  }, [activePool, examQuery, examGrade, scopeTab, publicSchoolFilter, attemptFilter, submittedMap]);
+
+  const filteredExams = useMemo(() => {
+    return filterExams(
+      activePool,
+      examQuery,
+      examGrade,
+      examSubject,
+      scopeTab === 'public' ? publicSchoolFilter || 'all' : 'all'
+    ).filter((ex) => {
+      if (attemptFilter === 'todo') return !submittedMap.has(ex.id);
+      if (attemptFilter === 'done') return submittedMap.has(ex.id);
+      return true;
+    });
+  }, [activePool, examQuery, examGrade, examSubject, scopeTab, publicSchoolFilter, attemptFilter, submittedMap]);
+
+  const visibleExams = filteredExams.slice(0, visibleCount);
+  const hasMore = filteredExams.length > visibleCount;
+
+  const hasActiveFilters = Boolean(
+    examQuery.trim() ||
+      examGrade !== 'all' ||
+      examSubject !== 'all' ||
+      publicSchoolFilter.trim() ||
+      attemptFilter !== 'all'
+  );
+
+  const resetFilters = () => {
+    setExamQuery('');
+    setExamGrade('all');
+    setExamSubject('all');
+    setPublicSchoolFilter('');
+    setAttemptFilter('all');
+  };
+
+  const selectedClassObj = joinedClasses.find((c) => c.id === selectedClassTab);
   const selectedClassName = selectedClassObj ? selectedClassObj.name : null;
 
-  // Lọc danh sách đề thi theo Tab lớp
-  const classExams = exams.filter(e => {
-    if (selectedClassTab === 'all') return true;
-    return e.assignedClassIds?.includes(selectedClassTab);
-  });
-  const currentExams = filterExams(classExams, examQuery, examGrade, examSubject);
-  const looksLikeCode = /^[0-9A-Za-z]{6}$/.test(examQuery.trim());
-
-  // Lọc danh sách bài làm và tính điểm trung bình riêng của lớp đó
-  const classSubs = submissions.filter(s => {
+  const classSubs = submissions.filter((s) => {
     if (selectedClassTab === 'all') return true;
     return s.class_name?.toLowerCase() === selectedClassName?.toLowerCase();
   });
+  const completedSubs = classSubs.filter((s) => s.status === 'submitted' && s.score !== null);
+  const classAvgScore =
+    completedSubs.length > 0
+      ? (completedSubs.reduce((a, b) => a + (b.score || 0), 0) / completedSubs.length).toFixed(1)
+      : '--';
 
-  const completedSubs = classSubs.filter(s => s.status === 'submitted' && s.score !== null);
-  const classAvgScore = completedSubs.length > 0 
-    ? (completedSubs.reduce((a, b) => a + (b.score || 0), 0) / completedSubs.length).toFixed(1)
-    : '--';
-
-  const displayFullName = profile?.full_name || currentUser?.full_name || currentUser?.email?.split('@')[0] || 'Học sinh';
+  const displayFullName =
+    profile?.full_name || currentUser?.full_name || currentUser?.email?.split('@')[0] || 'Học sinh';
   const displayInitial = displayFullName.trim().charAt(0).toUpperCase() || 'H';
+  const displaySchool = canonicalSchoolName(profile?.school) || 'Chưa chọn trường';
+  const isStudentAccount = profile?.role !== 'teacher';
 
   return (
-    <div ref={containerRef} className="flex-1 bg-transparent text-slate-900 font-sans antialiased pb-12 flex flex-col min-h-screen">
-
-      {/* 2A. THANH BAR THU GỌN TRÊN ĐIỆN THOẠI KHI LƯỚT XUỐNG (FIXED DƯỚI MOBILE HEADER) */}
-      <div
-        aria-hidden={!isMobileHeroCollapsed}
-        className={`md:hidden fixed top-14 left-0 right-0 z-30 glass-panel !rounded-none border-b border-slate-200/80 px-3 py-2 shadow-md transition-all duration-200 ease-out ${
-          isMobileHeroCollapsed
-            ? 'opacity-100 translate-y-0 pointer-events-auto'
-            : 'opacity-0 -translate-y-2 pointer-events-none'
-        }`}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center space-x-2 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-blue-400 text-white font-extrabold text-xs flex items-center justify-center shadow-xs shrink-0">
-              {displayInitial}
-            </div>
-            <span className="font-extrabold text-xs text-slate-900 truncate">
-              {displayFullName}
-            </span>
+    <div className="max-w-6xl mx-auto w-full px-4 md:px-8 py-5 md:py-6 space-y-5">
+      {/* 1. COMPACT STUDENT HEADER BANNER (2 chỉ số + 1 nút vào lớp, không blob gradient) */}
+      <Card padding="md" className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-12 h-12 rounded-full bg-primary text-white font-heading font-bold text-lg flex items-center justify-center shrink-0">
+            {displayInitial}
           </div>
-
-          <div className="flex items-center space-x-1.5 shrink-0">
-            <span className="text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-lg">
-              TB: <b>{classAvgScore}</b>
-            </span>
-            <span className="text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded-lg">
-              {completedSubs.length} đề
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsJoinClassOpen(true)}
-              className="flex items-center space-x-1 bg-blue-50 hover:bg-blue-100 text-primary-dark border border-blue-200 px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all"
-              title="Vào lớp mới"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Lớp</span>
-            </button>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-heading font-bold text-lg sm:text-xl text-slate-900 truncate">
+                {displayFullName}
+              </h1>
+              <Badge tone="neutral">Học sinh</Badge>
+              {rank && rank.role === 'student' && (
+                <RankBadge tier={rank.rank_tier} size={22} className="!gap-1 text-xs" />
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 mt-1">
+              <span className="inline-flex items-center gap-1">
+                <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                <span>{displaySchool}</span>
+              </span>
+              {isStudentAccount && profile?.user_code && (
+                <>
+                  <span>·</span>
+                  <span className="font-mono tabular-nums text-slate-600">{profile.user_code}</span>
+                </>
+              )}
+              {rank?.role === 'student' && rank?.position && (
+                <>
+                  <span>·</span>
+                  <span className="tabular-nums">
+                    Hạng <strong className="text-slate-700">#{rank.position}</strong>
+                  </span>
+                </>
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* 2B. PROFILE HERO BANNER CHI TIẾT (Ở ĐẦU TRANG TRÊN MOBILE & STICKY TRÊN DESKTOP) */}
-      <div className={`glass-panel border-b border-gray-100 py-4 sm:py-6 px-4 md:px-8 md:sticky md:top-0 z-20 transition-opacity duration-200 ${
-        isMobileHeroCollapsed ? 'opacity-0 pointer-events-none md:opacity-100 md:pointer-events-auto' : 'opacity-100'
-      }`}>
-        <div className="max-w-6xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
-          
-          {/* User Info */}
-          <div className="flex items-center space-x-3 sm:space-x-4 min-w-0">
-            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-blue-400 text-white font-extrabold text-xl sm:text-2xl flex items-center justify-center shadow-md shrink-0">
-              {displayInitial}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+          <div className="grid grid-cols-2 gap-2 flex-1 sm:flex-none">
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2 text-center">
+              <span className="text-[11px] font-medium text-slate-500 block">
+                {selectedClassName ? `Điểm TB ${selectedClassName}` : 'Điểm TB tích lũy'}
+              </span>
+              <span className="text-lg font-bold text-slate-900 font-mono tabular-nums">
+                {classAvgScore}
+              </span>
             </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <h2 className="font-extrabold text-xl sm:text-2xl text-gray-900 leading-tight truncate">
-                  {displayFullName}
-                </h2>
-                <span className="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-bold border border-emerald-200">
-                  Học sinh
-                </span>
-                {rank && rank.role === 'student' && <RankBadge tier={rank.rank_tier} size={26} className="!gap-1 text-[11px]" />}
-              </div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm text-gray-500 mt-1">
-                <span>{profile?.school || currentUser?.school || 'Trường THPT'}</span>
-                <span>•</span>
-                <span>Mã: <b className="font-mono text-gray-700">{profile?.user_code || '—'}</b></span>
-                {rank?.role === 'student' && rank?.position && (
-                  <>
-                    <span>•</span>
-                    <span>Hạng <b className="text-gray-700">#{rank.position}</b> toàn hệ thống</span>
-                  </>
-                )}
-              </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2 text-center">
+              <span className="text-[11px] font-medium text-slate-500 block">Bài đã nộp</span>
+              <span className="text-lg font-bold text-slate-900 font-mono tabular-nums">
+                {completedSubs.length}
+              </span>
             </div>
           </div>
 
-          {/* Stats and Action */}
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-4 w-full lg:w-auto">
-            <div className="grid grid-cols-2 gap-2 flex-1 sm:flex-none">
-              <div className="bg-white/60 p-2 sm:p-3 sm:px-5 rounded-2xl border border-white/70 text-center">
-                <span className="text-[10px] uppercase font-bold text-slate-500 block">
-                  {selectedClassName ? `Điểm TB Lớp ${selectedClassName}` : 'Điểm TB Tích Lũy'}
-                </span>
-                <span className="text-xl font-extrabold text-emerald-600">{classAvgScore}</span>
-              </div>
-              <div className="bg-white/60 p-2 sm:p-3 sm:px-5 rounded-2xl border border-white/70 text-center">
-                <span className="text-[10px] uppercase font-bold text-slate-500 block">
-                  {selectedClassName ? `Đã làm ở ${selectedClassName}` : 'Tổng bài đã nộp'}
-                </span>
-                <span className="text-xl font-extrabold text-slate-800">{completedSubs.length} đề</span>
-              </div>
-            </div>
+          <Button
+            variant="secondary"
+            onClick={() => setIsJoinClassOpen(true)}
+            leftIcon={<Plus className="w-4 h-4" />}
+            className="w-full sm:w-auto shrink-0"
+          >
+            Vào lớp mới
+          </Button>
+        </div>
+      </Card>
 
-            <div className="h-10 w-px bg-slate-200 hidden lg:block"></div>
+      {/* 2. TOP SECTION SWITCHER + QUICK EXAM CODE ENTRY (Khi ở /student/exams) */}
+      {section === 'exams' && (
+        <>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            {/* Intent Tabs */}
+            <Tabs
+              ariaLabel="Phân loại kỳ thi"
+              value={scopeTab}
+              onChange={(v) => setScopeTab(v as ExamScopeTab)}
+              className="self-start max-w-full overflow-x-auto"
+              items={[
+                { id: 'todo', label: 'Cần làm', count: todoExams.length },
+                { id: 'public', label: 'Kho đề công khai', count: publicPoolExams.length },
+              ]}
+            />
 
-            <button
-              onClick={() => setIsJoinClassOpen(true)}
-              className="flex items-center justify-center space-x-1.5 bg-blue-50 hover:bg-blue-100 text-primary-dark border border-blue-200 px-4 py-2.5 sm:py-3 rounded-2xl font-bold text-xs sm:text-sm transition-all shadow-sm w-full sm:w-auto shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Vào lớp mới</span>
-            </button>
+            {/* Quick Exam Code Bar */}
+            <form onSubmit={handleQuickExamSubmit} className="flex items-center gap-2 w-full lg:w-auto">
+              <div className="relative flex-1 lg:w-64">
+                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={quickCode}
+                  onChange={(e) => setQuickCode(e.target.value)}
+                  placeholder="Nhập mã đề..."
+                  aria-label="Nhập mã đề thi nhanh"
+                  className="field-pill pl-10 font-mono text-xs sm:text-sm"
+                />
+              </div>
+              <Button
+                variant="secondary"
+                onClick={() => setIsQrOpen(true)}
+                aria-label="Quét mã QR đề thi"
+                title="Quét mã QR"
+                className="!px-3"
+              >
+                <QrCode className="w-4 h-4" />
+              </Button>
+              <Button
+                type="submit"
+                disabled={!quickCode.trim()}
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+                className="shrink-0"
+              >
+                Vào thi
+              </Button>
+            </form>
           </div>
-        </div>
-      </div>
 
-      {/* 3. TABS ĐIỀU HƯỚNG CHÍNH */}
-      <div className="max-w-5xl mx-auto w-full px-4 md:px-8 mt-6">
-        <div className="flex space-x-2 border-b border-gray-200 pb-2 text-xs font-bold">
-          <button
-            onClick={() => setActiveTab('exams')}
-            className={`px-4 py-2 rounded-xl transition-all ${
-              activeTab === 'exams' ? 'bg-primary text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-            }`}
-          >
-            Đề thi & Bài tập ({classExams.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab('classes')}
-            className={`px-4 py-2 rounded-xl transition-all ${
-              activeTab === 'classes' ? 'bg-primary text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-            }`}
-          >
-            Lớp học của tôi ({joinedClasses.length})
-          </button>
-
-          <button
-            onClick={() => setActiveTab('history')}
-            className={`px-4 py-2 rounded-xl transition-all ${
-              activeTab === 'history' ? 'bg-primary text-white shadow-xs' : 'text-gray-600 hover:bg-gray-100'
-            }`}
-          >
-            Tiến độ & Lịch sử thi ({completedSubs.length})
-          </button>
-        </div>
-
-        {/* PHÂN LOẠI TAB THEO TỪNG LỚP HỌC (YÊU CẦU: CHỌN LỚP ĐỂ XEM ĐỀ & ĐIỂM RIÊNG) */}
-        {joinedClasses.length > 0 && activeTab !== 'classes' && (
-          <div className="mt-4 flex items-center space-x-2 overflow-x-auto pb-1 text-xs">
-            <span className="font-bold text-gray-400 uppercase tracking-wider text-[11px] flex-shrink-0">
-              Lọc theo lớp:
-            </span>
-            <button
-              onClick={() => setSelectedClassTab('all')}
-              className={`px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all ${
-                selectedClassTab === 'all' 
-                  ? 'bg-gray-900 text-white shadow-xs' 
-                  : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
-              }`}
-            >
-              Tất cả các lớp ({exams.length})
-            </button>
-            {joinedClasses.map((cls) => (
+          {/* Class Pills inside 'Cần làm' */}
+          {scopeTab === 'todo' && contextClasses.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+              <span className="font-medium text-slate-500 shrink-0">Lớp của tôi:</span>
               <button
-                key={cls.id}
-                onClick={() => setSelectedClassTab(cls.id)}
-                className={`px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all ${
-                  selectedClassTab === cls.id 
-                    ? 'bg-primary text-white shadow-xs' 
-                    : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                type="button"
+                onClick={() => setSelectedClassTab('all')}
+                className={`px-3.5 py-1.5 rounded-full font-medium whitespace-nowrap border transition-colors ${
+                  selectedClassTab === 'all'
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                 }`}
               >
-                Lớp {cls.name} ({cls.subject})
+                Tất cả lớp
               </button>
-            ))}
-          </div>
-        )}
-
-        {/* NỘI DUNG TỪNG TAB */}
-        <div className="mt-5">
-          
-          {/* TAB 1: DANH SÁCH ĐỀ THI */}
-          {activeTab === 'exams' && (
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="font-bold text-xs text-gray-500 uppercase tracking-wider">
-                  {selectedClassName ? `Bài tập giao cho Lớp ${selectedClassName}` : 'Danh sách đề thi sẵn sàng'}
-                </span>
-              </div>
-
-              <ExamSearchBar query={examQuery} onQuery={setExamQuery} grade={examGrade} onGrade={setExamGrade} subject={examSubject} onSubject={setExamSubject} />
-              {looksLikeCode && currentExams.length === 0 && (
-                <button onClick={() => onStartExam(examQuery.trim().toUpperCase(), '', '', '')} className="btn btn-primary">
-                  Mở đề có mã {examQuery.trim().toUpperCase()}
+              {contextClasses.map((cls) => (
+                <button
+                  key={cls.id}
+                  type="button"
+                  onClick={() => setSelectedClassTab(cls.id)}
+                  className={`px-3.5 py-1.5 rounded-full font-medium whitespace-nowrap border transition-colors ${
+                    selectedClassTab === cls.id
+                      ? 'bg-primary text-white border-primary'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {cls.name} · {cls.subject}
                 </button>
-              )}
+              ))}
+            </div>
+          )}
 
-              <SubjectGroups items={currentExams} empty="Không có đề nào phù hợp." renderItem={(ex) => {
-                    const preset = SUBJECT_PRESETS[ex.subject];
-                    const badgeColor = preset?.badge || 'bg-gray-100 text-gray-700';
-                    const subRecord = submissions.find(s => s.exam_id === ex.id && s.status === 'submitted');
+          {/* Faceted Filter Bar + Subject Quick Chips */}
+          <Card padding="md" className="space-y-3">
+            <ExamSearchBar
+              query={examQuery}
+              onQuery={setExamQuery}
+              grade={examGrade}
+              onGrade={setExamGrade}
+              subject={examSubject}
+              onSubject={setExamSubject}
+              hasActiveFilters={hasActiveFilters}
+              onResetFilters={resetFilters}
+              extraControls={
+                <>
+                  {scopeTab === 'public' && (
+                    <SchoolCombobox
+                      pill
+                      value={publicSchoolFilter}
+                      onChange={(name) => setPublicSchoolFilter(name)}
+                      allowAllOption
+                      allLabel="Mọi trường"
+                      ariaLabel="Lọc theo trường"
+                      className="w-full sm:w-52"
+                    />
+                  )}
+                  <select
+                    aria-label="Lọc theo trạng thái làm bài"
+                    value={attemptFilter}
+                    onChange={(e) => setAttemptFilter(e.target.value as AttemptFilter)}
+                    className="field-pill w-auto min-w-[120px]"
+                  >
+                    <option value="all">Mọi trạng thái</option>
+                    <option value="todo">Chưa làm</option>
+                    <option value="done">Đã nộp</option>
+                  </select>
+                </>
+              }
+            />
 
-                    return (
-                      <div
-                        key={ex.id}
-                        className="glass-panel p-5 rounded-3xl shadow-xs hover:border-gray-300 transition-all flex flex-col justify-between space-y-4"
+            {/* Subject Quick Chips */}
+            {subjectCounts.length > 0 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => setExamSubject('all')}
+                  className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors ${
+                    examSubject === 'all'
+                      ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  Tất cả ({subjectCounts.reduce((sum, [, c]) => sum + c, 0)})
+                </button>
+                {subjectCounts.map(([sub, cnt]) => (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() => setExamSubject(examSubject === sub ? 'all' : sub)}
+                    className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors flex items-center gap-1.5 ${
+                      examSubject === sub
+                        ? 'bg-blue-50 text-blue-700 border-blue-200 font-semibold'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ background: SUBJECT_PRESETS[sub]?.color || '#64748B' }}
+                    />
+                    <span>{sub}</span>
+                    <span className="font-mono tabular-nums text-slate-400">{cnt}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          {/* Exam Cards Grid */}
+          {isLoading ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="bg-white rounded-3xl border border-slate-200 shadow-card p-5 h-44 animate-pulse" />
+              ))}
+            </div>
+          ) : visibleExams.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center space-y-3">
+              {scopeTab === 'todo' && todoExams.length === 0 && !hasActiveFilters ? (
+                <>
+                  <Users className="w-9 h-9 text-slate-300 mx-auto" />
+                  <h3 className="font-heading font-bold text-base text-slate-800">
+                    Chưa có bài thi riêng từ Lớp hoặc Trường
+                  </h3>
+                  <p className="text-sm text-slate-500 max-w-md mx-auto">
+                    Tham gia lớp bằng mã của giáo viên để nhận bài kiểm tra, hoặc luyện tập với {publicPoolExams.length} đề công khai.
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setIsJoinClassOpen(true)}
+                      className="btn btn-primary"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Vào lớp bằng mã</span>
+                    </button>
+                    {publicPoolExams.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setScopeTab('public')}
+                        className="btn btn-secondary"
                       >
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-1.5 flex-wrap gap-y-1">
-                              <span className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border whitespace-nowrap flex-shrink-0 ${badgeColor}`}>
-                                {ex.subject}
-                              </span>
+                        <span>Xem Kho đề Công khai</span>
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm font-medium text-slate-700">
+                    Không tìm thấy kỳ thi nào khớp bộ lọc hiện tại.
+                  </p>
+                  {hasActiveFilters && (
+                    <button type="button" onClick={resetFilters} className="btn btn-secondary">
+                      <RotateCcw className="w-4 h-4" />
+                      <span>Đặt lại bộ lọc</span>
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {visibleExams.map((ex) => {
+                  const subRecord = submittedMap.get(ex.id);
+                  const timeInfo = getExamTimeState(ex, Date.now());
+                  const qCount = getQuestionCount(ex);
+                  const schoolLabel = canonicalSchoolName(ex.school_name);
+                  const originText = ex.is_private
+                    ? `Lớp ${ex.assignedClassNames?.join(', ') || 'riêng'}${schoolLabel ? ` · ${schoolLabel}` : ''}`
+                    : ex.visibility === 'school'
+                      ? `Nội bộ ${schoolLabel || 'Trường'}`
+                      : schoolLabel || 'Công khai';
 
-                              {/* GHI RÕ THÔNG TIN LỚP ĐƯỢC GIAO HOẶC CÔNG KHAI (CHỐNG CHÈN CHỮ) */}
-                              {ex.is_private ? (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap flex-shrink-0">
-                                  🔒 Lớp: {ex.assignedClassNames?.join(', ') || 'Riêng theo lớp'}
-                                </span>
-                              ) : (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-primary-dark border border-emerald-200 whitespace-nowrap flex-shrink-0">
-                                  🌐 Kỳ thi Công khai
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-xs font-mono text-gray-500 font-bold whitespace-nowrap flex-shrink-0">{ex.duration_minutes} phút</span>
-                          </div>
+                  return (
+                    <article
+                      key={ex.id}
+                      className="bg-white rounded-3xl border border-slate-200 shadow-card hover:border-slate-300 transition-colors p-4 sm:p-5 flex flex-col justify-between gap-4"
+                    >
+                      {/* Tier 1: Status & Origin */}
+                      <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full border ${timeInfo.tone}`}
+                          >
+                            <Clock className="w-3 h-3 shrink-0" />
+                            <span>{timeInfo.label}</span>
+                          </span>
 
-                          <div className="flex flex-wrap gap-1.5"><ExamIdChips exam={ex} /></div>
-                          <h3 className="font-extrabold text-base text-gray-900 leading-snug">
-                            {ex.title}
-                          </h3>
-                          <p className="text-xs text-gray-400">Giao bởi: <b className="text-gray-700">{ex.teacher_name || 'Giáo viên'}</b></p>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-full max-w-[230px] truncate">
+                            {ex.is_private ? (
+                              <Lock className="w-3 h-3 shrink-0 text-slate-500" />
+                            ) : ex.visibility === 'school' ? (
+                              <Building2 className="w-3 h-3 shrink-0 text-slate-500" />
+                            ) : (
+                              <Globe className="w-3 h-3 shrink-0 text-slate-500" />
+                            )}
+                            <span className="truncate">{originText}</span>
+                          </span>
                         </div>
 
-                        <div className="pt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                        {/* Tier 2: Title & Tabular Metadata */}
+                        <h3 className="font-heading font-bold text-base text-slate-900 leading-snug line-clamp-2">
+                          {ex.title}
+                        </h3>
+
+                        <p className="text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-1 tabular-nums">
+                          <span className="font-semibold text-slate-700">{ex.subject}</span>
+                          {ex.grade && (
+                            <>
+                              <span>·</span>
+                              <span>Khối {ex.grade}</span>
+                            </>
+                          )}
+                          {qCount > 0 && (
+                            <>
+                              <span>·</span>
+                              <span>{qCount} câu</span>
+                            </>
+                          )}
+                          <span>·</span>
+                          <span>{ex.duration_minutes} phút</span>
+                          <span>·</span>
+                          <span className="truncate max-w-[160px]">
+                            GV: {ex.teacher_name || 'Giáo viên'}
+                          </span>
+                          {ex.short_id && (
+                            <>
+                              <span>·</span>
+                              <span className="font-mono text-slate-600">#{ex.short_id}</span>
+                            </>
+                          )}
+                        </p>
+                      </div>
+
+                      {/* Tier 3: Personal Status & Primary CTA */}
+                      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-3">
                           <button
                             type="button"
                             onClick={() => setSelectedLeaderboardExam(ex)}
-                            className="text-xs text-amber-700 font-bold hover:underline flex items-center space-x-1"
+                            className="text-xs text-slate-600 hover:text-primary font-medium inline-flex items-center gap-1"
                           >
                             <Trophy className="w-3.5 h-3.5 text-amber-500" />
-                            <span>Top 20% vinh danh</span>
+                            <span>Top 20%</span>
                           </button>
 
                           {subRecord ? (
-                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                              <span className="text-xs font-extrabold text-primary bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200">
-                                Điểm: {subRecord.score}đ
-                              </span>
-                              {onReviewExam && (
-                                <button
-                                  onClick={() => handleReviewOne(ex, subRecord)}
-                                  className="bg-gray-100 hover:bg-gray-200 text-gray-800 px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center space-x-1"
-                                  title="Chỉ xem bài đã nộp và đáp án, không làm lại"
-                                >
-                                  <Eye className="w-3.5 h-3.5" /><span>Xem lại</span>
-                                </button>
-                              )}
-                              {ex.allow_multiple_attempts === false ? (
-                                <span className="text-xs font-bold text-slate-400 px-1">Chỉ làm 1 lần</span>
-                              ) : (
-                                <button
-                                  onClick={() => handleLaunchExam(ex)}
-                                  className="bg-primary hover:bg-primary-dark text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center space-x-1"
-                                  title="Làm lại bài từ đầu (tính thêm một lượt làm mới)"
-                                >
-                                  <RotateCcw className="w-3.5 h-3.5" /><span>Làm lại</span>
-                                </button>
-                              )}
-                            </div>
+                            <Badge tone="success">Đã nộp: {subRecord.score}đ</Badge>
                           ) : (
-                            <button
-                              onClick={() => handleLaunchExam(ex)}
-                              className="bg-primary hover:bg-primary-dark active:scale-95 text-white px-5 py-2 rounded-full text-xs font-extrabold flex items-center space-x-1.5 shadow-sm transition-all"
-                            >
-                              <span>Làm bài thi</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
+                            <span className="text-xs text-slate-400">Chưa làm</span>
                           )}
                         </div>
-                      </div>
-                    );
-                  }} />
-            </div>
-          )}
 
-          {/* TAB 2: LỚP HỌC CỦA TÔI */}
-          {activeTab === 'classes' && (
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="font-bold text-xs text-gray-400 uppercase tracking-wider">Danh sách lớp học đã tham gia</span>
-                <button
-                  onClick={() => setIsJoinClassOpen(true)}
-                  className="bg-primary text-white px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center space-x-1 shadow-sm"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Nhập mã vào lớp</span>
-                </button>
+                        {subRecord ? (
+                          <div className="flex items-center gap-1.5">
+                            {onReviewExam && (
+                              <button
+                                type="button"
+                                onClick={() => handleReviewOne(ex, subRecord)}
+                                className="btn btn-secondary !px-3 !py-1.5 !text-xs"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>Xem lại</span>
+                              </button>
+                            )}
+                            {ex.allow_multiple_attempts === false ? (
+                              <span className="text-xs text-slate-400 px-2">Chỉ làm 1 lần</span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleLaunchExam(ex)}
+                                className="btn btn-primary !px-3 !py-1.5 !text-xs"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                <span>Làm lại</span>
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleLaunchExam(ex)}
+                            disabled={timeInfo.state === 'ended'}
+                            className="btn btn-primary !px-4 !py-1.5 !text-xs disabled:opacity-40"
+                          >
+                            <span>{timeInfo.state === 'ended' ? 'Đã hết hạn' : 'Làm bài thi'}</span>
+                            {timeInfo.state !== 'ended' && <ArrowRight className="w-3.5 h-3.5" />}
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
 
-              {joinedClasses.length === 0 ? (
-                <div className="bg-white p-8 rounded-3xl border border-dashed border-gray-200 text-center space-y-3">
-                  <Users className="w-10 h-10 text-gray-300 mx-auto" />
-                  <p className="text-sm font-bold text-gray-700">Bạn chưa tham gia lớp học nào</p>
-                  <p className="text-xs text-gray-400 max-w-sm mx-auto">
-                    Hãy hỏi thầy/cô giáo của bạn mã lớp 6 ký tự hoặc quét mã QR trên lớp để nhận các bài thi được giao.
-                  </p>
+              {hasMore && (
+                <div className="flex justify-center pt-2">
                   <button
-                    onClick={() => setIsJoinClassOpen(true)}
-                    className="bg-primary text-white px-5 py-2 rounded-xl text-xs font-bold"
+                    type="button"
+                    onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                    className="btn btn-secondary"
                   >
-                    Nhập mã tham gia lớp
+                    Xem thêm ({filteredExams.length - visibleCount} đề còn lại)
                   </button>
                 </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                  {joinedClasses.map((cls) => (
-                    <div 
-                      key={cls.id} 
-                      onClick={() => {
-                        setSelectedClassTab(cls.id);
-                        setActiveTab('exams');
-                      }}
-                      className="glass-panel p-5 rounded-3xl space-y-3 shadow-xs hover:border-primary transition-all cursor-pointer"
+              )}
+            </>
+          )}
+        </>
+      )}
+
+      {/* SECTION: LỚP HỌC CỦA TÔI (/student/classes) */}
+      {section === 'classes' && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-heading font-bold text-lg text-slate-900">
+                Lớp học của tôi ({contextClasses.length})
+              </h2>
+              <p className="text-xs text-slate-500">
+                Chọn một lớp để xem bài kiểm tra và bảng điểm riêng của lớp đó.
+              </p>
+            </div>
+            {contextClasses.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setIsJoinClassOpen(true)}
+                className="btn btn-primary !text-xs"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Nhập mã vào lớp</span>
+              </button>
+            )}
+          </div>
+
+          {contextClasses.length === 0 ? (
+            <div className="bg-white p-8 rounded-3xl border border-dashed border-slate-300 text-center space-y-3">
+              <Users className="w-10 h-10 text-slate-300 mx-auto" />
+              <p className="text-sm font-semibold text-slate-800">Bạn chưa tham gia lớp học nào</p>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                Nhận mã lớp 6 ký tự từ giáo viên hoặc quét mã QR để vào lớp và làm bài giao riêng.
+              </p>
+              <Button onClick={() => setIsJoinClassOpen(true)} leftIcon={<Plus className="w-4 h-4" />}>
+                Nhập mã tham gia lớp
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {contextClasses.map((cls) => (
+                <button
+                  key={cls.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedClassTab(cls.id);
+                    setScopeTab('todo');
+                    navigate('/student/exams');
+                  }}
+                  className="text-left bg-white p-5 rounded-3xl border border-slate-200 shadow-card hover:border-primary transition-colors space-y-3"
+                >
+                  <div className="flex justify-between items-start gap-2">
+                    <span className="font-heading font-bold text-base text-slate-900 truncate">
+                      {cls.name}
+                    </span>
+                    <Badge tone="primary">{cls.subject}</Badge>
+                  </div>
+                  <p className="text-xs text-slate-500 truncate">
+                    {canonicalSchoolName(cls.school) || 'Trường THPT'}
+                  </p>
+                  <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span className="font-mono text-slate-500">
+                      Mã lớp: <strong className="text-slate-800">{cls.class_code}</strong>
+                    </span>
+                    <span className="text-primary font-semibold inline-flex items-center gap-1">
+                      <span>Xem đề</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* SECTION: LỊCH SỬ & TIẾN ĐỘ (/student/history) */}
+      {section === 'history' && (
+        <section className="space-y-5">
+          <RescuePanel
+            currentUser={{ ...currentUser, school: profile?.school }}
+            submittedTokens={new Set(submissions.filter((s) => s.status === 'submitted').map((s) => s.session_token))}
+            examTitleOf={(id) => exams.find((e) => e.id === id)?.title}
+            onSubmitted={loadStudentData}
+          />
+          <Card padding="md">
+            <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
+              <h2 className="font-heading font-bold text-base text-slate-900">
+                {selectedClassName ? `Lịch sử bài làm lớp ${selectedClassName}` : 'Toàn bộ lịch sử làm bài'}
+              </h2>
+              <Badge tone="success">Đã hoàn thành: {completedSubs.length} bài</Badge>
+            </div>
+
+            {completedSubs.length === 0 ? (
+              <p className="text-sm text-slate-500 text-center py-8">
+                {selectedClassName
+                  ? `Bạn chưa có bài nộp nào thuộc lớp ${selectedClassName}.`
+                  : 'Bạn chưa nộp bài thi nào.'}
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {completedSubs.map((sub) => {
+                  const title = exams.find((e) => e.id === sub.exam_id)?.title || sub.student_name;
+                  return (
+                    <div
+                      key={sub.id}
+                      className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                     >
-                      <div className="flex justify-between items-start">
-                        <span className="font-extrabold text-base text-gray-900">{cls.name}</span>
-                        <span className="text-xs bg-emerald-50 text-primary-dark px-2 py-0.5 rounded-full font-bold">
-                          {cls.subject}
+                      <div className="min-w-0">
+                        <span className="font-bold text-sm text-slate-900 block truncate">{title}</span>
+                        <span className="text-slate-500 tabular-nums">
+                          Lớp: <strong className="text-slate-700">{sub.class_name}</strong> · Nộp lúc{' '}
+                          {new Date(sub.submitted_at || sub.started_at).toLocaleString('vi-VN')}
                         </span>
                       </div>
-                      <p className="text-xs text-gray-500">Môn học: <b className="text-gray-800">{cls.subject}</b></p>
-                      <p className="text-[11px] text-gray-400">{cls.school || 'Trường THPT'}</p>
-                      <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] font-mono text-gray-400">
-                        <span>Mã lớp: <b className="text-gray-700">{cls.class_code}</b></span>
-                        <span className="text-primary font-sans font-bold flex items-center">
-                          Xem bài tập →
+                      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                        <span className="text-sm font-bold text-primary font-mono tabular-nums">
+                          {sub.score !== null ? `${sub.score}đ` : '--'}
                         </span>
+                        {onReviewExam && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onReviewExam(
+                                sub.exam_id,
+                                sub.student_name,
+                                sub.class_name || '',
+                                canonicalSchoolName(profile?.school) || 'THPT',
+                                sub.id
+                              )
+                            }
+                            className="btn btn-secondary !py-1 !px-2.5 !text-xs"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Xem lại</span>
+                          </button>
+                        )}
+                        {sub.answers && sub.session_token && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setExportErrors((m) => ({ ...m, [sub.id]: '' }));
+                              try {
+                                await downloadRescue({
+                                  examId: sub.exam_id,
+                                  examTitle: exams.find((e) => e.id === sub.exam_id)?.title,
+                                  studentName: sub.student_name,
+                                  className: sub.class_name || '',
+                                  sessionToken: sub.session_token,
+                                  answers: sub.answers,
+                                  cheatCount: sub.cheat_count || 0,
+                                  totalAwaySecs: sub.total_away_seconds || 0,
+                                  timestamp: Date.now(),
+                                });
+                              } catch (e: any) {
+                                setExportErrors((m) => ({
+                                  ...m,
+                                  [sub.id]: e?.message || 'Không xuất được file — hãy thử lại.',
+                                }));
+                              }
+                            }}
+                            className="btn btn-secondary !py-1 !px-2.5 !text-xs"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Xuất .yuhquiz</span>
+                          </button>
+                        )}
+                        {exportErrors[sub.id] && (
+                          <p className="text-[11px] text-rose-600">{exportErrors[sub.id]}</p>
+                        )}
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* TAB 3: TIẾN ĐỘ & LỊCH SỬ THI RIÊNG CỦA LỚP ĐANG CHỌN */}
-          {activeTab === 'history' && (
-            <div className="space-y-6">
-              <RescuePanel currentUser={{ ...currentUser, school: profile?.school }} submittedTokens={new Set(submissions.filter(s => s.status === 'submitted').map(s => s.session_token))}
-                           examTitleOf={id => exams.find(e => e.id === id)?.title} onSubmitted={loadStudentData} />
-              <div className="glass-panel rounded-3xl border border-gray-200 p-5 shadow-xs">
-                <div className="flex justify-between items-center mb-3">
-                  <span className="font-bold text-xs text-gray-500 uppercase tracking-wider">
-                    {selectedClassName ? `Lịch sử bài làm Lớp ${selectedClassName}` : 'Toàn bộ lịch sử làm bài'}
-                  </span>
-                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                    Đã hoàn thành: {completedSubs.length} bài
-                  </span>
-                </div>
-
-                {completedSubs.length === 0 ? (
-                  <p className="text-xs text-gray-400 text-center py-8">
-                    {selectedClassName ? `Bạn chưa có bài nộp nào thuộc Lớp ${selectedClassName}.` : 'Bạn chưa nộp bài thi nào.'}
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {completedSubs.map((sub) => (
-                      <div key={sub.id} className="bg-white/50 p-3.5 rounded-2xl border border-gray-200/80 flex items-center justify-between text-xs">
-                        <div>
-                          <span className="font-extrabold text-sm text-gray-900 block">{sub.student_name}</span>
-                          <span className="text-[11px] text-gray-500">
-                            Lớp: <b className="text-gray-800">{sub.class_name}</b> • Ngày nộp: {new Date(sub.submitted_at || sub.started_at).toLocaleString('vi-VN')}
-                          </span>
-                        </div>
-                        <div className="text-right">
-                          {onReviewExam && (
-                            <button onClick={() => onReviewExam(sub.exam_id, sub.student_name, sub.class_name || '', profile?.school || 'THPT', sub.id)}
-                                    className="btn btn-secondary !py-1 !px-2.5 !text-xs mb-1"><Eye className="w-3.5 h-3.5" /> Xem lại bài & đáp án</button>
-                          )}
-                          {sub.answers && sub.session_token && (
-                            <button onClick={async () => {
-                                      setExportErrors(m => ({ ...m, [sub.id]: '' }));
-                                      try {
-                                        await downloadRescue({ examId: sub.exam_id, examTitle: exams.find(e => e.id === sub.exam_id)?.title, studentName: sub.student_name, className: sub.class_name || '', sessionToken: sub.session_token, answers: sub.answers, cheatCount: sub.cheat_count || 0, totalAwaySecs: sub.total_away_seconds || 0, timestamp: Date.now() });
-                                      } catch (e: any) {
-                                        setExportErrors(m => ({ ...m, [sub.id]: e?.message || 'Không xuất được file — hãy thử lại.' }));
-                                      }
-                                    }}
-                                    className="btn btn-secondary !py-1 !px-2.5 !text-xs mb-1 ml-1"><Download className="w-3.5 h-3.5" /> Xuất .yuhquiz</button>
-                          )}
-                          {exportErrors[sub.id] && <p className="text-[10px] text-rose-600 mt-1 max-w-[160px] text-right">{exportErrors[sub.id]}</p>}
-                          <span className="text-base font-extrabold text-primary block">
-                            {sub.score !== null ? `${sub.score} đ` : '--'}
-                          </span>
-                          <span className="text-[10px] text-gray-400">
-                            {sub.cheat_count === 0 ? 'Tập trung 100%' : `Rời tab: ${sub.cheat_count} lần`}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                  );
+                })}
               </div>
-            </div>
-          )}
+            )}
+          </Card>
+        </section>
+      )}
 
-        </div>
-      </div>
-
-      {/* MODAL THAM GIA LỚP */}
+      {/* MODALS */}
       {isJoinClassOpen && (
         <JoinClassModal
           currentUser={currentUser}
@@ -649,7 +1025,17 @@ export const ExamList: React.FC<StudentPortalProps> = ({
         />
       )}
 
-      {/* MODAL LEADERBOARD VINH DANH TOP 20% */}
+      {isQrOpen && (
+        <QrScannerModal
+          onClose={() => setIsQrOpen(false)}
+          onDetect={(code) => {
+            setIsQrOpen(false);
+            setQuickCode(code);
+            onStartExam(code, '', '', '');
+          }}
+        />
+      )}
+
       {selectedLeaderboardExam && (
         <LeaderboardModal
           exam={selectedLeaderboardExam}
@@ -657,7 +1043,6 @@ export const ExamList: React.FC<StudentPortalProps> = ({
           onClose={() => setSelectedLeaderboardExam(null)}
         />
       )}
-
     </div>
   );
 };

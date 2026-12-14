@@ -6,13 +6,17 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { QrImage } from './QrImage';
+import { SchoolCombobox } from './SchoolCombobox';
+import { SUBJECT_PRESETS } from '../constants/subjectPresets';
+import { canonicalSchoolName, resolveOrCreateSchool } from '../lib/schools';
 
 interface ClassroomModalProps {
   currentUser: any;
+  profile?: any;
   onClose: () => void;
 }
 
-export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, onClose }) => {
+export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, profile, onClose }) => {
   const [classrooms, setClassrooms] = useState<any[]>([]);
   const [selectedClass, setSelectedClass] = useState<any | null>(null);
   const [studentsWithStats, setStudentsWithStats] = useState<any[]>([]);
@@ -22,7 +26,8 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, onC
   
   const [name, setName] = useState('');
   const [subject, setSubject] = useState('Toán');
-  const [school, setSchool] = useState(currentUser?.user_metadata?.school || 'THPT');
+  const [school, setSchool] = useState(canonicalSchoolName(profile?.school || currentUser?.user_metadata?.school || ''));
+  const [schoolId, setSchoolId] = useState<string | null>(profile?.school_id || null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [qrModalClass, setQrModalClass] = useState<any | null>(null);
 
@@ -209,17 +214,21 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, onC
 
     try {
       const classCode = generateClassCode();
-      const { data, error } = await supabase
-        .from('classrooms')
-        .insert({
-          teacher_id: currentUser.id,
-          name: name.trim(),
-          subject: subject.trim(),
-          school: school.trim(),
-          class_code: classCode,
-        })
-        .select()
-        .single();
+      const resolved = school.trim() ? await resolveOrCreateSchool(school, schoolId) : { id: null, name: '' };
+      const payload: any = {
+        teacher_id: currentUser.id,
+        name: name.trim(),
+        subject: subject.trim(),
+        school: resolved.name || null,
+        class_code: classCode,
+      };
+      if (resolved.id) payload.school_id = resolved.id;
+
+      let { data, error } = await supabase.from('classrooms').insert(payload).select().single();
+      if (error && /school_id/i.test(error.message || '')) {
+        delete payload.school_id;
+        ({ data, error } = await supabase.from('classrooms').insert(payload).select().single());
+      }
 
       if (error) throw error;
       setName('');
@@ -302,78 +311,87 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, onC
   };
 
   return (
-    <div className="fixed inset-0 yq-overlay z-50 flex items-center justify-center p-4">
-      <div className="glass-panel rounded-3xl max-w-5xl w-full p-6 max-h-[92vh] flex flex-col shadow-2xl relative font-sans text-[#121212]">
+    <div className="fixed inset-0 yq-overlay z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="classroom-modal-title">
+      <div className="bg-white rounded-2xl border border-slate-200 max-w-5xl w-full p-5 sm:p-6 min-h-[440px] max-h-[92vh] flex flex-col shadow-xl relative font-sans text-slate-900">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 font-bold transition-all"
+          aria-label="Đóng"
+          className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="flex items-center space-x-3 pb-4 border-b border-gray-100">
-          <div className="w-10 h-10 rounded-2xl bg-primary flex items-center justify-center text-white font-extrabold shadow-sm">
+        <div className="flex items-center gap-3 pb-4 border-b border-slate-100 pr-10">
+          <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white shrink-0">
             <Users className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-extrabold text-lg text-gray-900 leading-tight">Quản Lý Lớp Học & Thành Viên</h3>          </div>
+            <h3 id="classroom-modal-title" className="font-heading font-bold text-lg text-slate-900 leading-tight">
+              Quản lý lớp học &amp; thành viên
+            </h3>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mt-4 flex-1 overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 mt-4 flex-1 overflow-hidden">
           
           {/* CỘT TRÁI: DANH SÁCH LỚP CỦA BẠN */}
-          <div className="md:col-span-4 flex flex-col space-y-3 overflow-hidden border-r border-gray-100 pr-3">
-            <div className="flex justify-between items-center">
-              <span className="font-bold text-xs text-gray-400 uppercase tracking-wider">Lớp của bạn ({classrooms.length})</span>
+          <div className="md:col-span-5 flex flex-col space-y-3 overflow-hidden md:border-r md:border-slate-100 md:pr-4">
+            <div className="flex justify-between items-center gap-2">
+              <span className="font-semibold text-xs text-slate-600 tabular-nums">Lớp của bạn ({classrooms.length})</span>
               <button
+                type="button"
                 onClick={() => setIsCreating(!isCreating)}
-                className="bg-primary hover:bg-primary-dark text-white px-3 py-1 rounded-full text-xs font-bold flex items-center space-x-1 shadow-sm transition-all"
+                className="btn btn-primary !py-1.5 !px-3 !text-xs shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Thêm lớp</span>
               </button>
             </div>
 
-            {/* FORM TẠO LỚP NHANH */}
+            {/* FORM TẠO LỚP NHANH (1 cột rộng rãi, SchoolCombobox chuẩn hóa) */}
             {isCreating && (
-              <form onSubmit={handleCreateClass} className="bg-emerald-50/60 p-3.5 rounded-2xl border border-emerald-200 space-y-2.5 text-xs animate-in fade-in duration-200">
-                <span className="font-extrabold text-xs text-primary-dark block">Tạo lớp học mới</span>
+              <form onSubmit={handleCreateClass} className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5 text-xs">
+                <span className="font-bold text-xs text-slate-900 block">Tạo lớp học mới</span>
                 <input
                   type="text"
                   required
                   placeholder="Tên lớp (VD: 12A1)"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-primary"
+                  className="field"
                 />
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    required
-                    placeholder="Môn (VD: Toán)"
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-primary"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Trường học"
-                    value={school}
-                    onChange={(e) => setSchool(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:border-primary"
-                  />
-                </div>
-                <div className="flex justify-end space-x-2 pt-1">
+                <select
+                  aria-label="Môn học"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className="field"
+                >
+                  {Object.keys(SUBJECT_PRESETS).map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+                <SchoolCombobox
+                  value={school}
+                  schoolId={schoolId}
+                  onChange={(val, id) => {
+                    setSchool(val);
+                    setSchoolId(id);
+                  }}
+                  placeholder="Chọn hoặc nhập trường..."
+                  ariaLabel="Trường học của lớp"
+                />
+                <div className="flex justify-end gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => setIsCreating(false)}
-                    className="px-3 py-1 rounded-lg text-gray-500 font-bold hover:bg-gray-100"
+                    className="btn btn-ghost !py-1.5 !px-3 !text-xs"
                   >
                     Hủy
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-1 rounded-lg bg-primary hover:bg-primary-dark text-white font-bold shadow-sm"
+                    className="btn btn-primary !py-1.5 !px-3.5 !text-xs"
                   >
                     Tạo ngay
                   </button>
@@ -443,7 +461,7 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, onC
           </div>
 
           {/* CỘT PHẢI: CHI TIẾT LỚP, BẢNG ĐIỂM TỪNG HỌC SINH & NÚT GIẢI TÁN LỚP */}
-          <div className="md:col-span-8 flex flex-col space-y-3 overflow-hidden">
+          <div className="md:col-span-7 flex flex-col space-y-3 overflow-hidden">
             {selectedClass ? (
               <>
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center pb-3 border-b border-gray-100 gap-2">
@@ -572,7 +590,8 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, onC
             <div className="glass-panel rounded-3xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl relative">
               <button
                 onClick={() => setQrModalClass(null)}
-                className="absolute top-4 right-4 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 font-bold"
+                aria-label="Đóng mã QR"
+                className="absolute top-4 right-4 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600"
               >
                 <X className="w-4 h-4" />
               </button>

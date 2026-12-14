@@ -8,6 +8,7 @@ import { SUBJECT_PRESETS, GRADES } from '../../constants/subjectPresets';
 import { SolutionView } from '../SolutionView';
 import { EditQuestionModal } from './EditQuestionModal';
 import { AutoGenExamModal } from './AutoGenExamModal';
+import { Badge, Button, Card, ConfirmDialog, Select, useToast } from '../ui';
 
 const SnipperModal = lazy(() => import('../SnipperModal').then(m => ({ default: m.SnipperModal })));
 
@@ -21,6 +22,7 @@ const formatKey = (q: any) =>
     : q.correct_key;
 
 export const QuestionBank: React.FC<Props> = ({ currentUser }) => {
+  const toast = useToast();
   const userId: string | undefined = currentUser?.id;
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,6 +34,8 @@ export const QuestionBank: React.FC<Props> = ({ currentUser }) => {
   const [showSnipper, setShowSnipper] = useState(false);
   const [showAutoGen, setShowAutoGen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -57,86 +61,119 @@ export const QuestionBank: React.FC<Props> = ({ currentUser }) => {
     return Array.from(m.entries()).sort(([a], [b]) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
   }, [visible]);
 
-  const remove = async (id: string) => {
-    if (!confirm('Xóa câu hỏi này khỏi Kho bài tập?')) return;
-    const { error } = await supabase.from('question_bank').delete().eq('id', id);
-    if (error) return alert('Không xóa được: ' + error.message);
+  const confirmRemove = async () => {
+    if (!deleteTargetId) return;
+    setDeleting(true);
+    const { error } = await supabase.from('question_bank').delete().eq('id', deleteTargetId);
+    setDeleting(false);
+    if (error) {
+      toast.error('Không xóa được: ' + error.message);
+      return;
+    }
     triggerStorageCleanup();
-    setRows(prev => prev.filter(r => r.id !== id));
+    setRows((prev) => prev.filter((r) => r.id !== deleteTargetId));
+    setDeleteTargetId(null);
+    toast.success('Đã xóa câu hỏi khỏi Kho bài tập.');
   };
 
   return (
-    <div className="p-4 md:p-6 h-full overflow-auto">
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        <h2 className="text-xl font-extrabold text-slate-800 flex items-center gap-2 mr-auto">
-          <Database className="w-5 h-5" /> Kho Bài Tập <span className="text-sm font-normal text-slate-400">({rows.length} câu)</span>
+    <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 className="font-heading text-xl font-bold text-slate-900 flex items-center gap-2">
+          <Database className="w-5 h-5 text-slate-500" />
+          <span>Kho bài tập</span>
+          <span className="text-sm font-mono tabular-nums font-normal text-slate-500">({rows.length} câu)</span>
         </h2>
-        <select value={subjectFilter} onChange={e => setSubjectFilter(e.target.value)} className="field !w-auto !py-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" onClick={() => setShowAutoGen(true)} disabled={rows.length === 0} leftIcon={<Shuffle className="w-4 h-4" />}>
+            Tạo đề ngẫu nhiên
+          </Button>
+          <Button onClick={() => setShowSnipper(true)} disabled={!userId} leftIcon={<Plus className="w-4 h-4" />}>
+            Cắt câu hỏi từ PDF
+          </Button>
+        </div>
+      </div>
+
+      <Card padding="sm" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        <Select pill aria-label="Lọc môn" value={subjectFilter} onChange={e => setSubjectFilter(e.target.value)}>
           <option value="">Mọi môn</option>
           {Object.keys(SUBJECT_PRESETS).map(c => <option key={c}>{c}</option>)}
-        </select>
-        <select value={gradeFilter} onChange={e => setGradeFilter(Number(e.target.value))} className="field !w-auto !py-1.5">
+        </Select>
+        <Select pill aria-label="Lọc khối" value={gradeFilter} onChange={e => setGradeFilter(Number(e.target.value))}>
           <option value={0}>Mọi khối</option>
           {GRADES.map(g => <option key={g} value={g}>Khối {g}</option>)}
-        </select>
-        <select value={tagFilter} onChange={e => setTagFilter(e.target.value)} className="field !w-auto !py-1.5">
-          <option value="">Mọi #tag</option>
+        </Select>
+        <Select pill aria-label="Lọc chủ đề" value={tagFilter} onChange={e => setTagFilter(e.target.value)}>
+          <option value="">Mọi chủ đề</option>
           {tags.map(c => <option key={c} value={c}>#{c}</option>)}
-        </select>
-        <select value={diffFilter} onChange={e => setDiffFilter(Number(e.target.value))} className="field !w-auto !py-1.5">
+        </Select>
+        <Select pill aria-label="Lọc mức độ" value={diffFilter} onChange={e => setDiffFilter(Number(e.target.value))}>
           <option value={0}>Mọi mức độ</option>
           {[1, 2, 3, 4].map(d => <option key={d} value={d}>{DIFFICULTY_LABELS[d]}</option>)}
-        </select>
-        <select value={partFilter} onChange={e => setPartFilter(Number(e.target.value))} className="field !w-auto !py-1.5">
+        </Select>
+        <Select pill aria-label="Lọc phần" value={partFilter} onChange={e => setPartFilter(Number(e.target.value))} containerClassName="col-span-2 sm:col-span-1">
           <option value={0}>Mọi phần</option>
           <option value={1}>Phần I</option>
           <option value={2}>Phần II</option>
           <option value={3}>Phần III</option>
-        </select>
-        <button onClick={() => setShowAutoGen(true)} disabled={rows.length === 0} className="btn btn-secondary disabled:opacity-40">
-          <Shuffle className="w-4 h-4" /> Tạo đề ngẫu nhiên
-        </button>
-        <button onClick={() => setShowSnipper(true)} disabled={!userId} className="btn btn-primary">
-          <Plus className="w-4 h-4" /> Cắt câu hỏi từ PDF
-        </button>
-      </div>
+        </Select>
+      </Card>
 
       {loading ? (
-        <p className="text-slate-400 text-sm">Đang tải…</p>
+        <Card className="p-8 text-center text-slate-500 text-sm">Đang tải…</Card>
       ) : visible.length === 0 ? (
-        <p className="text-slate-400 text-sm">Chưa có câu hỏi nào. Bấm "Cắt câu hỏi từ PDF" để bắt đầu.</p>
+        <Card className="border-dashed !border-slate-300 p-8 text-center space-y-3">
+          <p className="text-slate-600 text-sm">Chưa có câu hỏi nào phù hợp. Bấm &ldquo;Cắt câu hỏi từ PDF&rdquo; để bắt đầu.</p>
+          <div className="flex justify-center">
+            <Button onClick={() => setShowSnipper(true)} disabled={!userId} leftIcon={<Plus className="w-4 h-4" />}>
+              Cắt câu hỏi từ PDF
+            </Button>
+          </div>
+        </Card>
       ) : (
         <div className="space-y-6">
           {groups.map(([sub, list]) => (
             <section key={sub}>
-              <h3 className="flex items-center gap-2 mb-2 font-extrabold text-slate-800">
-                {sub} <span className="chip chip-muted">{list.length} câu</span>
+              <h3 className="flex items-center gap-2 mb-3 font-heading font-bold text-slate-900">
+                <span>{sub}</span>
+                <Badge tone="neutral">{list.length} câu</Badge>
               </h3>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {list.map(q => (
-                <div key={q.id} className="glass-panel rounded-xl p-3 space-y-2">
-              <img src={getQuestionImageUrl(q.content_image_url)} alt="" loading="lazy" className="w-full rounded border" />
-              <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">{q.subject} · Khối {q.grade}</span>
-                {(q.topic_tags || []).map((t: string) => <span key={t} className="px-2 py-0.5 rounded-full bg-primary-light text-primary-dark">#{t}</span>)}
-                <span className="px-2 py-0.5 rounded-full bg-slate-100">{DIFFICULTY_LABELS[q.difficulty]}</span>
-                <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700">Phần {['I', 'II', 'III'][(q.part ?? 1) - 1]}</span>
-                <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Đáp án {formatKey(q)}</span>
-                {q.author_id === userId && (
-                  <span className="ml-auto flex items-center gap-2">
-                    <button onClick={() => setEditing(q)} aria-label="Sửa" title="Sửa câu hỏi" className="text-primary"><Pencil className="w-4 h-4" /></button>
-                    <button onClick={() => remove(q.id)} aria-label="Xóa" title="Xóa" className="text-rose-500"><Trash2 className="w-4 h-4" /></button>
-                  </span>
-                )}
-              </div>
-              <SolutionView solution={{ text: q.solution_text, files: q.solution_files }} />
-            </div>
+                  <Card key={q.id} padding="sm" className="space-y-2.5">
+                    <img src={getQuestionImageUrl(q.content_image_url)} alt="" loading="lazy" className="w-full rounded-2xl border border-slate-200" />
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <Badge tone="success">{q.subject} · Khối {q.grade}</Badge>
+                      {(q.topic_tags || []).map((t: string) => <Badge key={t} tone="primary">#{t}</Badge>)}
+                      <Badge tone="neutral">{DIFFICULTY_LABELS[q.difficulty]}</Badge>
+                      <Badge tone="neutral">Phần {['I', 'II', 'III'][(q.part ?? 1) - 1]}</Badge>
+                      <Badge tone="primary">Đáp án {formatKey(q)}</Badge>
+                      {q.author_id === userId && (
+                        <span className="ml-auto flex items-center gap-1.5">
+                          <button type="button" onClick={() => setEditing(q)} aria-label="Sửa câu hỏi" title="Sửa câu hỏi" className="p-1.5 rounded-full hover:bg-blue-50 text-primary"><Pencil className="w-4 h-4" /></button>
+                          <button type="button" onClick={() => setDeleteTargetId(q.id)} aria-label="Xóa câu hỏi" title="Xóa" className="p-1.5 rounded-full hover:bg-rose-50 text-rose-500"><Trash2 className="w-4 h-4" /></button>
+                        </span>
+                      )}
+                    </div>
+                    <SolutionView solution={{ text: q.solution_text, files: q.solution_files }} />
+                  </Card>
                 ))}
               </div>
             </section>
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTargetId)}
+        onClose={() => setDeleteTargetId(null)}
+        onConfirm={confirmRemove}
+        tone="danger"
+        loading={deleting}
+        title="Xóa câu hỏi"
+        confirmText="Xóa câu hỏi"
+        description="Xóa câu hỏi này khỏi Kho bài tập? Các đề thi đã tạo trước đó vẫn giữ nguyên đáp án."
+      />
 
       {showSnipper && userId && (
         <Suspense fallback={null}>

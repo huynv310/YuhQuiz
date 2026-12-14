@@ -94,31 +94,35 @@ export const PracticeView: React.FC = () => {
         </div>
       </div>
 
-      <div data-reveal className="card p-4 grid grid-cols-2 md:grid-cols-5 gap-2">
-        <select className="field" value={subject} onChange={e => setSubject(e.target.value)} aria-label="Môn">
-          <option value="">Mọi môn</option>
-          {Object.keys(SUBJECT_PRESETS).map(s => <option key={s}>{s}</option>)}
-        </select>
-        <select className="field" value={grade} onChange={e => setGrade(Number(e.target.value))} aria-label="Khối">
-          <option value={0}>Mọi khối</option>
-          {GRADES.map(g => <option key={g} value={g}>Khối {g}</option>)}
-        </select>
-        <select className="field" value={tag} onChange={e => setTag(e.target.value)} aria-label="Chủ đề">
-          <option value="">Mọi #tag</option>
-          {tags.map(t => <option key={t} value={t}>#{t}</option>)}
-        </select>
-        <select className="field" value={part} onChange={e => setPart(Number(e.target.value))} aria-label="Dạng câu">
-          <option value={0}>Mọi dạng</option>
-          <option value={1}>Phần I · Trắc nghiệm</option>
-          <option value={2}>Phần II · Đúng/Sai</option>
-          <option value={3}>Phần III · Trả lời ngắn</option>
-        </select>
-        <select className="field" value={count} onChange={e => setCount(Number(e.target.value))} aria-label="Số câu">
-          {[5, 10, 20, 30].map(n => <option key={n} value={n}>{n} câu</option>)}
-        </select>
-        <button onClick={start} disabled={busy} className="btn btn-primary col-span-2 md:col-span-5">
-          {qs ? <><RefreshCw className="w-4 h-4" /> Bộ câu hỏi mới</> : 'Bắt đầu luyện tập'}
-        </button>
+      <div data-reveal className="bg-white rounded-3xl border border-slate-200 shadow-card p-4 sm:p-5 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <select className="field" value={subject} onChange={e => setSubject(e.target.value)} aria-label="Môn">
+            <option value="">Mọi môn</option>
+            {Object.keys(SUBJECT_PRESETS).map(s => <option key={s}>{s}</option>)}
+          </select>
+          <select className="field" value={grade} onChange={e => setGrade(Number(e.target.value))} aria-label="Khối">
+            <option value={0}>Mọi khối</option>
+            {GRADES.map(g => <option key={g} value={g}>Khối {g}</option>)}
+          </select>
+          <select className="field" value={tag} onChange={e => setTag(e.target.value)} aria-label="Chủ đề">
+            <option value="">Mọi chủ đề</option>
+            {tags.map(t => <option key={t} value={t}>#{t}</option>)}
+          </select>
+          <select className="field" value={part} onChange={e => setPart(Number(e.target.value))} aria-label="Dạng câu">
+            <option value={0}>Mọi dạng</option>
+            <option value={1}>Phần I · Trắc nghiệm</option>
+            <option value={2}>Phần II · Đúng/Sai</option>
+            <option value={3}>Phần III · Trả lời ngắn</option>
+          </select>
+          <select className="field sm:col-span-2 lg:col-span-1" value={count} onChange={e => setCount(Number(e.target.value))} aria-label="Số câu">
+            {[5, 10, 20, 30].map(n => <option key={n} value={n}>{n} câu</option>)}
+          </select>
+        </div>
+        <div className="flex justify-end">
+          <button onClick={start} disabled={busy} className="btn btn-primary w-full sm:w-auto">
+            {qs ? <><RefreshCw className="w-4 h-4" /> Bộ câu hỏi mới</> : 'Bắt đầu luyện tập'}
+          </button>
+        </div>
       </div>
 
       {error && <div role="alert" className="card p-3 text-sm text-rose-600">{error}</div>}
@@ -162,7 +166,7 @@ export const PracticeView: React.FC = () => {
                       )
                     )}
                   </div>
-                  <img src={getQuestionImageUrl(q.content_image_url)} alt={`Đề câu ${i + 1}`} loading="lazy" className="w-full rounded-xl border bg-white" />
+                  <img src={getQuestionImageUrl(q.content_image_url)} alt={`Đề câu ${i + 1}`} loading="lazy" className="w-full rounded-2xl border border-slate-200 bg-white" />
 
                   {q.part === 1 && (
                     <div className="flex gap-2">
@@ -187,7 +191,7 @@ export const PracticeView: React.FC = () => {
                               const picked = m[s] === v;
                               const cls = k ? (kk === v ? 'bg-emerald-500 text-white border-emerald-500' : picked ? 'bg-rose-500 text-white border-rose-500' : 'opacity-40')
                                             : picked ? 'bg-primary text-white border-primary' : 'bg-white hover:border-primary';
-                              return <button key={String(v)} onClick={() => setAns(q.id, { ...m, [s]: v })} className={`px-3 py-1 rounded-lg border text-xs font-bold ${cls}`}>{v ? 'Đúng' : 'Sai'}</button>;
+                              return <button key={String(v)} onClick={() => setAns(q.id, { ...m, [s]: v })} className={`px-3.5 py-1 rounded-full border text-xs font-bold transition-colors ${cls}`}>{v ? 'Đúng' : 'Sai'}</button>;
                             })}
                           </div>
                         );

@@ -121,16 +121,18 @@ export const QrScannerModal: React.FC<Props> = ({ onClose, onDetect }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center yq-overlay p-4">
-      <div className="glass-panel rounded-3xl max-w-sm w-full p-5 shadow-2xl relative text-center">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center yq-overlay p-4" role="dialog" aria-modal="true" aria-label="Quét mã QR">
+      <div className="yq-dialog-panel bg-white border border-slate-200 rounded-3xl max-w-sm w-full p-5 shadow-modal relative text-center">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500"
+          aria-label="Đóng"
+          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
-        <h3 className="font-extrabold text-lg text-gray-900 mb-3 flex items-center justify-center gap-2">
-          <Camera className="w-5 h-5" /> Quét mã QR lớp học
+        <h3 className="font-heading font-bold text-lg text-slate-900 mb-3 flex items-center justify-center gap-2">
+          <Camera className="w-5 h-5" /> Quét mã QR
         </h3>
 
         {cameraError ? (
@@ -143,21 +145,21 @@ export const QrScannerModal: React.FC<Props> = ({ onClose, onDetect }) => {
         )}
 
         {warning && (
-          <div className="mt-3 p-2.5 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-xs text-rose-700 text-left">
+          <div role="alert" className="mt-3 p-2.5 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-2 text-xs text-rose-700 text-left">
             <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <span>{warning}</span>
           </div>
         )}
         {timedOut && !warning && (
-          <div className="mt-3 p-2.5 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2 text-xs text-amber-700 text-left">
+          <div className="mt-3 p-2.5 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-2 text-xs text-amber-800 text-left">
             <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <span>Chưa tìm thấy mã QR sau 30 giây. Hãy đưa mã lại gần camera hơn, hoặc chọn ảnh/nhập mã thủ công.</span>
           </div>
         )}
 
-        <p className="text-xs text-gray-500 mt-3">Đưa mã QR giáo viên chiếu vào khung hình</p>
+        <p className="text-xs text-slate-500 mt-3">Đưa mã QR vào khung hình để tự động nhận diện</p>
 
-        <label className="mt-3 inline-flex items-center gap-2 px-3 py-2 border-2 border-gray-200 hover:border-primary rounded-xl cursor-pointer text-xs font-bold text-gray-700 transition-all">
+        <label className="mt-3 btn btn-secondary btn-sm cursor-pointer">
           <ImageUp className="w-4 h-4" />
           <span>Chọn ảnh có mã QR từ thư viện</span>
           <input type="file" accept="image/*" className="hidden" onChange={handlePickImage} />

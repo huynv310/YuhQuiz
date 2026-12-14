@@ -4,12 +4,12 @@ import { Clock, Check, Hash, Users, Search } from 'lucide-react';
 // Khung trình duyệt giả để trình diễn giao diện
 export function BrowserFrame({ url, children }: { url: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl bg-white border border-slate-200 shadow-2xl shadow-blue-900/10 overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-2.5 bg-slate-100 border-b border-slate-200">
+    <div className="rounded-3xl bg-white border border-slate-200 shadow-card overflow-hidden">
+      <div className="flex items-center gap-2 px-4 py-2.5 bg-slate-50 border-b border-slate-200">
         <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
         <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
         <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-        <span className="ml-3 flex-1 max-w-xs text-[11px] text-slate-500 bg-white rounded-md px-3 py-1 truncate">{url}</span>
+        <span className="ml-3 flex-1 max-w-xs text-[11px] text-slate-500 bg-white border border-slate-200 rounded-full px-3 py-0.5 truncate">{url}</span>
       </div>
       {children}
     </div>
@@ -26,14 +26,14 @@ export function ExamRoomMock() {
     <BrowserFrame url="yuhquiz.id.vn/exam/T1A2B3">
       <div className="flex items-center justify-between px-4 py-2 border-b border-slate-100 text-xs">
         <b className="text-slate-800 font-heading">Đề thi thử Toán 12 · Mã T1A2B3</b>
-        <span className="flex items-center gap-1 font-mono font-bold text-rose-600 bg-rose-50 px-2 py-1 rounded-md"><Clock className="w-3.5 h-3.5" />38:12</span>
+        <span className="flex items-center gap-1 font-mono tabular-nums font-bold text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200"><Clock className="w-3.5 h-3.5" />38:12</span>
       </div>
       <div className="grid grid-cols-5 min-h-[300px]">
         <div className="col-span-3 p-4 bg-slate-50 border-r border-slate-100 space-y-3">
           <div className="h-3 w-2/3 bg-slate-300 rounded" />
           <div className="h-3 w-full bg-slate-200 rounded" />
           <div className="h-3 w-5/6 bg-slate-200 rounded" />
-          <div className="h-28 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+          <div className="h-28 rounded-2xl bg-white border border-slate-200 flex items-center justify-center">
             <svg viewBox="0 0 160 80" className="w-40 h-20"><path d="M5 70 C40 70 40 10 80 10 S120 70 155 70" fill="none" stroke="#2563EB" strokeWidth="3" /><line x1="5" y1="70" x2="155" y2="70" stroke="#94a3b8" /></svg>
           </div>
           <div className="h-3 w-full bg-slate-200 rounded" />
@@ -41,24 +41,24 @@ export function ExamRoomMock() {
         </div>
         <div className="col-span-2 p-4 space-y-4">
           <div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Phần I · Câu 1</p>
+            <p className="text-[11px] font-semibold text-slate-500 mb-2">Phần I · Câu 1</p>
             <div className="flex gap-2"><Bubble label="A" /><Bubble label="B" on /><Bubble label="C" /><Bubble label="D" /></div>
           </div>
           <div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Phần II · Câu 1</p>
+            <p className="text-[11px] font-semibold text-slate-500 mb-2">Phần II · Câu 1</p>
             {['a', 'b', 'c', 'd'].map((k, i) => (
               <div key={k} className="flex items-center justify-between mb-1.5 text-xs text-slate-600">
                 <span className="font-bold w-4">{k}</span>
                 <span className="flex gap-1.5">
-                  <span className={`px-2.5 py-1 rounded-md border text-[11px] font-bold ${i % 2 === 0 ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300'}`}>Đúng</span>
-                  <span className={`px-2.5 py-1 rounded-md border text-[11px] font-bold ${i % 2 === 1 ? 'bg-rose-500 border-rose-500 text-white' : 'border-slate-300'}`}>Sai</span>
+                  <span className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${i % 2 === 0 ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300'}`}>Đúng</span>
+                  <span className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${i % 2 === 1 ? 'bg-rose-500 border-rose-500 text-white' : 'border-slate-300'}`}>Sai</span>
                 </span>
               </div>
             ))}
           </div>
           <div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Phần III · Câu 1</p>
-            <div className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-mono text-slate-700">-1.5</div>
+            <p className="text-[11px] font-semibold text-slate-500 mb-2">Phần III · Câu 1</p>
+            <div className="border border-slate-300 rounded-2xl px-3 py-1.5 text-sm font-mono text-slate-700">-1.5</div>
           </div>
         </div>
       </div>

@@ -101,11 +101,11 @@ export const ItemAnalysisTable: React.FC<ItemAnalysisTableProps> = ({ exam, subm
   p3Stats.filter(s => s.di < 0).forEach(s => negativeDiQuestions.push(`Câu ${s.q} Phần III (Dᵢ = ${s.di})`));
 
   return (
-    <div className="glass-panel rounded-3xl p-5 shadow-sm space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-gray-100 flex-wrap gap-2">
+    <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-card space-y-4">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100 flex-wrap gap-2">
         <div>
-          <h3 className="font-extrabold text-sm text-gray-900 flex items-center space-x-1.5">
-            <span>Ma Trận Độ Khó (Pᵢ) & Phân Biệt (Dᵢ)</span>
+          <h3 className="font-heading font-bold text-sm text-slate-900 flex items-center space-x-1.5">
+            <span>Ma trận độ khó (Pᵢ) &amp; phân biệt (Dᵢ)</span>
           </h3>
         </div>
 

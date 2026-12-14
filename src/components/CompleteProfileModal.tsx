@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ShieldCheck, GraduationCap, Phone, School, Calendar, Check, AlertCircle, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { SchoolCombobox } from './SchoolCombobox';
+import { canonicalSchoolName, resolveOrCreateSchool } from '../lib/schools';
 
 interface CompleteProfileModalProps {
   user: any;
@@ -12,6 +14,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
   const [phone, setPhone] = useState('');
   const [dob, setDob] = useState('');
   const [school, setSchool] = useState('');
+  const [schoolId, setSchoolId] = useState<string | null>(null);
   const [fullName, setFullName] = useState(user.user_metadata?.full_name || user.user_metadata?.name || '');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -51,24 +54,34 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
       const prefix = role === 'teacher' ? 'GV' : 'HS';
       const userCode = `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
 
-      const profilePayload = {
+      const resolved = await resolveOrCreateSchool(school, schoolId);
+      const profilePayload: any = {
         id: user.id,
         full_name: fullName.trim() || 'Người Dùng',
         email: user.email,
         phone: phone.trim(),
-        school: school.trim(),
+        school: resolved.name || canonicalSchoolName(school),
         dob: dob,
         role: role,
         user_code: userCode,
         avatar_url: user.user_metadata?.avatar_url || null,
         updated_at: new Date().toISOString(),
       };
+      if (resolved.id) profilePayload.school_id = resolved.id;
 
-      const { data: savedProfile, error } = await supabase
+      let { data: savedProfile, error } = await supabase
         .from('profiles')
         .upsert(profilePayload)
         .select('*')
         .single();
+      if (error && /school_id/i.test(error.message || '')) {
+        delete profilePayload.school_id;
+        ({ data: savedProfile, error } = await supabase
+          .from('profiles')
+          .upsert(profilePayload)
+          .select('*')
+          .single());
+      }
       if (error) throw error;
 
       onSuccess(savedProfile || profilePayload);
@@ -80,8 +93,8 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
   };
 
   return (
-    <div className="fixed inset-0 yq-overlay z-50 flex items-center justify-center p-4">
-      <div className="glass-panel rounded-3xl max-w-md w-full p-6 md:p-8 shadow-2xl relative font-sans text-[#121212]">
+    <div className="fixed inset-0 yq-overlay z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Hoàn tất thông tin cá nhân">
+      <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 md:p-8 shadow-modal relative font-sans text-slate-900">
         <div className="text-center mb-5">
           <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center text-white font-extrabold mx-auto shadow-sm mb-3">
             <Check className="w-7 h-7" />
@@ -108,10 +121,10 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
               <button
                 type="button"
                 onClick={() => setRole('student')}
-                className={`py-2.5 px-3 rounded-xl border font-bold flex items-center justify-center space-x-2 transition-all ${
+                className={`py-2.5 px-3 rounded-full border font-semibold flex items-center justify-center space-x-2 transition-colors ${
                   role === 'student'
-                    ? 'border-primary bg-emerald-50 text-primary-dark ring-1 ring-primary'
-                    : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                    ? 'border-primary bg-blue-50 text-blue-700'
+                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 <GraduationCap className="w-4 h-4" />
@@ -120,10 +133,10 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
               <button
                 type="button"
                 onClick={() => setRole('teacher')}
-                className={`py-2.5 px-3 rounded-xl border font-bold flex items-center justify-center space-x-2 transition-all ${
+                className={`py-2.5 px-3 rounded-full border font-semibold flex items-center justify-center space-x-2 transition-colors ${
                   role === 'teacher'
-                    ? 'border-primary bg-emerald-50 text-primary-dark ring-1 ring-primary'
-                    : 'border-gray-200 text-gray-600 hover:bg-gray-50'
+                    ? 'border-primary bg-blue-50 text-blue-700'
+                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 <ShieldCheck className="w-4 h-4" />
@@ -140,7 +153,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
               placeholder="VD: Nguyễn Văn A"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:border-primary focus:bg-white focus:outline-none transition-all"
+              className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-2xl focus:border-primary focus:bg-white focus:outline-none transition-all"
             />
           </div>
 
@@ -154,7 +167,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
                 placeholder="VD: 0912345678"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:border-primary focus:bg-white focus:outline-none transition-all"
+                className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-2xl focus:border-primary focus:bg-white focus:outline-none transition-all"
               />
             </div>
           </div>
@@ -167,19 +180,22 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
                 required
                 value={dob}
                 onChange={(e) => setDob(e.target.value)}
-                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:border-primary focus:bg-white focus:outline-none transition-all text-xs"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-2xl focus:border-primary focus:bg-white focus:outline-none transition-all text-xs"
               />
             </div>
 
             <div>
               <label className="font-bold text-gray-700 block mb-1">Trường học *</label>
-              <input
-                type="text"
+              <SchoolCombobox
+                value={school}
+                schoolId={schoolId}
+                onChange={(name, id) => {
+                  setSchool(name);
+                  setSchoolId(id);
+                }}
                 required
                 placeholder="VD: THPT Chuyên"
-                value={school}
-                onChange={(e) => setSchool(e.target.value)}
-                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl focus:border-primary focus:bg-white focus:outline-none transition-all text-xs"
+                ariaLabel="Trường học"
               />
             </div>
           </div>
@@ -187,9 +203,9 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full mt-3 bg-primary hover:bg-primary-dark active:scale-[0.98] text-white py-3 rounded-xl font-bold text-sm shadow-sm transition-all flex items-center justify-center space-x-2"
+            className="btn btn-primary w-full mt-3"
           >
-            {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <span>Xác nhận & Bắt đầu</span>}
+            {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <span>Xác nhận &amp; Bắt đầu</span>}
           </button>
         </form>
       </div>

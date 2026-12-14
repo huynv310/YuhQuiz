@@ -77,18 +77,19 @@ export const ScoreDistributionChart: React.FC<ScoreDistributionChartProps> = ({ 
   }
 
   return (
-    <div className="glass-panel rounded-3xl p-5 shadow-sm space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+    <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-card space-y-4">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center space-x-2">
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 text-primary flex items-center justify-center">
+          <div className="w-8 h-8 rounded-2xl bg-blue-50 text-primary flex items-center justify-center">
             <BarChart3 className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-extrabold text-sm text-gray-900">Phổ Điểm & Đường Cong Phân Phối Chuẩn</h3>          </div>
+            <h3 className="font-heading font-bold text-sm text-slate-900">Phổ điểm &amp; đường cong phân phối chuẩn</h3>
+          </div>
         </div>
 
-        <div className="flex items-center space-x-2 text-[11px] font-bold">
-          <span className="bg-emerald-50 text-primary-dark px-2.5 py-1 rounded-full border border-emerald-200">
+        <div className="flex items-center space-x-2 text-xs font-semibold">
+          <span className="bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full border border-blue-200 tabular-nums">
             Sĩ số: {validScores.length} bài thi
           </span>
         </div>
@@ -96,24 +97,24 @@ export const ScoreDistributionChart: React.FC<ScoreDistributionChartProps> = ({ 
 
       {/* THẺ CHỈ SỐ THỐNG KÊ */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-        <div className="bg-[#FAFAFA] p-2.5 rounded-2xl border border-gray-100 text-center">
-          <span className="text-[10px] text-gray-400 block uppercase font-bold">Điểm Trung Bình</span>
-          <span className="text-base font-extrabold text-primary">{mean}</span>
+        <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
+          <span className="text-[11px] text-slate-500 block font-medium">Điểm trung bình</span>
+          <span className="text-base font-bold font-mono tabular-nums text-primary">{mean}</span>
         </div>
 
-        <div className="bg-[#FAFAFA] p-2.5 rounded-2xl border border-gray-100 text-center">
-          <span className="text-[10px] text-gray-400 block uppercase font-bold">Điểm Trung Vị</span>
-          <span className="text-base font-extrabold text-gray-800">{median}</span>
+        <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
+          <span className="text-[11px] text-slate-500 block font-medium">Điểm trung vị</span>
+          <span className="text-base font-bold font-mono tabular-nums text-slate-900">{median}</span>
         </div>
 
-        <div className="bg-[#FAFAFA] p-2.5 rounded-2xl border border-gray-100 text-center">
-          <span className="text-[10px] text-gray-400 block uppercase font-bold">Cao nhất / Thấp nhất</span>
-          <span className="text-base font-extrabold text-gray-800">{maxScore} / {minScore}</span>
+        <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
+          <span className="text-[11px] text-slate-500 block font-medium">Cao nhất / Thấp nhất</span>
+          <span className="text-base font-bold font-mono tabular-nums text-slate-900">{maxScore} / {minScore}</span>
         </div>
 
-        <div className="bg-[#FAFAFA] p-2.5 rounded-2xl border border-gray-100 text-center">
-          <span className="text-[10px] text-gray-400 block uppercase font-bold">Độ Lệch Chuẩn (σ)</span>
-          <span className="text-base font-extrabold text-purple-600">{stdDev}</span>
+        <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-center">
+          <span className="text-[11px] text-slate-500 block font-medium">Độ lệch chuẩn (σ)</span>
+          <span className="text-base font-bold font-mono tabular-nums text-slate-900">{stdDev}</span>
         </div>
       </div>
 

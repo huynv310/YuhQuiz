@@ -43,40 +43,14 @@ export default function LandingPage({
     const mm = gsap.matchMedia();
 
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      // Hero
-      gsap.timeline({ defaults: { ease: 'power3.out' } })
-        .from('.lp-badge', { opacity: 0, y: -16, duration: 0.6 })
-        .from('.lp-line > span', { yPercent: 110, duration: 0.9, stagger: 0.12 }, '-=0.3')
-        .from('.lp-desc', { opacity: 0, y: 20, duration: 0.7 }, '-=0.5')
-        .from('.lp-ctas > *', { opacity: 0, y: 16, stagger: 0.1, duration: 0.6 }, '-=0.4')
-        .from('.lp-hero-art', { opacity: 0, scale: 0.9, duration: 1, ease: 'back.out(1.4)' }, 0.3);
-
-      // Biểu tượng A+ và 10: nổi nhẹ, thỉnh thoảng rung như chuông báo
-      const bob = (sel: string, dy: number, dur: number) =>
-        gsap.to(sel, { y: dy, duration: dur, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-      bob('.lp-icon-a', -14, 2.6);
-      bob('.lp-icon-10', 12, 3.1);
-      const ring = (sel: string, base: number, delay: number) =>
-        gsap.timeline({ repeat: -1, repeatDelay: 2.2, delay })
-          .to(sel, { rotation: base + 9, duration: 0.07 })
-          .to(sel, { rotation: base - 8, duration: 0.09 })
-          .to(sel, { rotation: base + 6, duration: 0.09 })
-          .to(sel, { rotation: base - 4, duration: 0.09 })
-          .to(sel, { rotation: base, duration: 0.25, ease: 'elastic.out(1, 0.4)' });
-      ring('.lp-icon-a-tilt', -8, 1.5);
-      ring('.lp-icon-10-tilt', 7, 3.2);
-      gsap.to('.lp-ring', { scale: 1.12, opacity: 0.15, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: 0.6 });
-
-      // Cuộn: hiện dần các khối
+      // Cuộn: hiện dần các khối bên dưới (không ẩn nội dung Hero above-the-fold)
       gsap.utils.toArray<HTMLElement>('.lp-reveal').forEach((el) => {
-        gsap.from(el, { opacity: 0, y: 40, duration: 0.8, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%' } });
+        gsap.from(el, { opacity: 0, y: 24, duration: 0.6, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 90%' } });
       });
       gsap.from('.lp-format', {
-        opacity: 0, y: 50, stagger: 0.15, duration: 0.8, ease: 'power3.out',
-        scrollTrigger: { trigger: '.lp-formats', start: 'top 80%' },
+        opacity: 0, y: 24, stagger: 0.1, duration: 0.6, ease: 'power2.out',
+        scrollTrigger: { trigger: '.lp-formats', start: 'top 85%' },
       });
-      // Nền hero trôi chậm theo cuộn
-      gsap.to('.lp-blob', { yPercent: -25, ease: 'none', scrollTrigger: { trigger: '.lp-hero', start: 'top top', end: 'bottom top', scrub: true } });
     });
 
     // Trình diễn giao diện: ghim màn hình, cuộn để chuyển cảnh (chỉ trên desktop)
@@ -147,60 +121,40 @@ export default function LandingPage({
         </div>
       </nav>
 
-      {/* ── HERO ── */}
-      <header className="lp-hero relative overflow-hidden">
-        <div className="lp-blob absolute -top-24 -left-24 w-[32rem] h-[32rem] rounded-full bg-blue-300/30 blur-3xl pointer-events-none" />
-        <div className="lp-blob absolute top-40 right-0 w-[28rem] h-[28rem] rounded-full bg-emerald-300/30 blur-3xl pointer-events-none" />
-        <div className="absolute inset-0 pointer-events-none opacity-[0.35] [background-image:linear-gradient(#cbd5e1_1px,transparent_1px),linear-gradient(90deg,#cbd5e1_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_30%,#000,transparent)]" />
-
-        {/* Biểu tượng động 2D: A+ và 10 */}
-        <div className="lp-hero-art hidden lg:flex absolute inset-y-0 right-0 w-[48%] items-center justify-center pointer-events-none" aria-hidden>
-          <div className="relative w-[420px] h-[420px]">
-            <span className="lp-ring absolute inset-0 rounded-full border-2 border-blue-300/40" />
-            <span className="lp-ring absolute inset-10 rounded-full border-2 border-emerald-300/40" />
-            <span className="lp-ring absolute inset-20 rounded-full border-2 border-indigo-300/30" />
-            <div className="lp-icon-a absolute top-6 left-2">
-              <div className="lp-icon-a-tilt w-44 h-44 rounded-[2.2rem] bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-2xl shadow-blue-500/30 flex items-center justify-center font-heading font-black text-7xl" style={{ transform: 'rotate(-8deg)' }}>A+</div>
-            </div>
-            <div className="lp-icon-10 absolute bottom-4 right-0">
-              <div className="lp-icon-10-tilt glass-panel w-48 h-48 rounded-[2.2rem] flex flex-col items-center justify-center shadow-2xl shadow-emerald-500/20" style={{ transform: 'rotate(7deg)' }}>
-                <span className="font-heading font-black text-8xl leading-none text-transparent bg-clip-text bg-gradient-to-br from-emerald-500 to-teal-600">10</span>
-                <span className="mt-1 text-xs font-bold tracking-widest text-emerald-700/70">ĐIỂM</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-6 pt-16 pb-24 lg:pt-28 lg:pb-32 min-h-[80vh] flex items-center">
-          <div className="max-w-2xl">
-            <div className="lp-badge inline-flex items-center space-x-2 bg-white/80 text-blue-700 px-4 py-1.5 rounded-full font-bold text-xs sm:text-sm mb-7 border border-blue-100 shadow-sm">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-              </span>
+      {/* ── HERO (Calm Exam Paper: nền sạch, không blob/gradient text cắt dấu tiếng Việt) ── */}
+      <header className="lp-hero relative bg-white border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-5 sm:px-6 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-7">
+            <div className="inline-flex items-center space-x-2 bg-slate-100 text-slate-700 px-3.5 py-1.5 rounded-full font-medium text-xs sm:text-sm mb-6 border border-slate-200">
+              <span className="inline-flex rounded-full h-2 w-2 bg-emerald-600" />
               <span>Cấu trúc đề thi BGD, chương trình GDPT 2018</span>
             </div>
 
-            <h1 className="font-heading font-extrabold text-5xl sm:text-6xl xl:text-7xl leading-[1.08] tracking-tight mb-6">
-              <span className="lp-line block overflow-hidden pb-1"><span className="block">Khảo thí an toàn,</span></span>
-              <span className="lp-line block overflow-hidden pb-1"><span className="block">tiện lợi,</span></span>
-              <span className="lp-line block overflow-hidden pb-2"><span className="block text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-500">không chi phí.</span></span>
+            <h1 className="font-heading font-bold text-4xl sm:text-5xl xl:text-6xl leading-[1.15] tracking-tight text-slate-900 mb-5">
+              Khảo thí an toàn, tiện lợi,{' '}
+              <span className="text-primary">không chi phí.</span>
             </h1>
 
-            <p className="lp-desc text-lg sm:text-xl text-slate-600 max-w-xl mb-10 leading-relaxed">
-              Giáo viên tạo đề và giao bài, học sinh làm bài và luyện tập trên cùng một nền tảng.
+            <p className="text-base sm:text-lg text-slate-600 max-w-xl mb-8 leading-relaxed">
+              Giáo viên tạo đề và giao bài theo lớp hoặc toàn trường, học sinh làm bài và luyện tập trên cùng một nền tảng.
             </p>
 
-            <div className="lp-ctas flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-              <button onClick={onTeacherLogin} className="flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-full font-bold text-base shadow-xl shadow-blue-500/30 transition-colors group">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <button onClick={onTeacherLogin} className="btn btn-primary btn-lg justify-center">
                 <Users className="w-5 h-5" />
                 <span>Dành cho Giáo viên</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-4 h-4" />
               </button>
-              <button onClick={onStudentLogin} className="flex items-center justify-center space-x-2 bg-white hover:bg-slate-50 border-2 border-slate-200 text-slate-700 px-8 py-4 rounded-full font-bold text-base shadow-sm transition-colors">
-                <BookOpen className="w-5 h-5 text-emerald-500" />
+              <button onClick={onStudentLogin} className="btn btn-secondary btn-lg justify-center">
+                <BookOpen className="w-5 h-5 text-primary" />
                 <span>Khu vực Học sinh</span>
               </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="rounded-3xl border border-slate-200 bg-slate-50 p-3 shadow-card">
+              <ExamRoomMock />
             </div>
           </div>
         </div>
@@ -214,9 +168,9 @@ export default function LandingPage({
         </div>
         <div className="lp-formats grid grid-cols-1 md:grid-cols-3 gap-6">
           {FORMATS.map((f) => (
-            <div key={f.no} className="lp-format glass-panel relative p-8 rounded-[2rem] hover:shadow-xl transition-shadow overflow-hidden">
-              <span className="absolute top-2 right-5 font-heading font-black text-7xl leading-none text-slate-100 select-none">{f.no}</span>
-              <div className={`relative w-14 h-14 rounded-2xl flex items-center justify-center mb-6 ${f.tone}`}>{f.icon}</div>
+            <div key={f.no} className="lp-format card relative p-7 overflow-hidden">
+              <span className="absolute top-3 right-5 font-heading font-black text-7xl leading-none text-slate-100 select-none">{f.no}</span>
+              <div className={`relative w-12 h-12 rounded-2xl flex items-center justify-center mb-5 ${f.tone}`}>{f.icon}</div>
               <h3 className="relative font-heading font-bold text-xl mb-2">Phần {f.no}: {f.title}</h3>
               <p className="relative text-slate-600 leading-relaxed">{f.desc}</p>
             </div>
@@ -252,15 +206,14 @@ export default function LandingPage({
       </section>
 
       {/* ── CTA ── */}
-      <section className="relative bg-slate-900 py-24 px-5 text-center overflow-hidden">
-        <div className="absolute -bottom-32 left-1/2 -translate-x-1/2 w-[40rem] h-[40rem] rounded-full bg-blue-600/30 blur-3xl pointer-events-none" />
+      <section className="relative bg-slate-900 py-20 px-5 text-center border-t border-slate-800">
         <div className="relative lp-reveal">
-          <LogoMark className="w-16 h-16 mx-auto mb-6" />
-          <h2 className="font-heading font-extrabold text-3xl md:text-5xl text-white mb-4">Bắt đầu với YuhQuiz</h2>
-          <p className="text-slate-400 text-lg max-w-xl mx-auto mb-10">Miễn phí cho giáo viên và học sinh.</p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <button onClick={onTeacherLogin} className="bg-white hover:bg-slate-100 text-slate-900 px-10 py-4 rounded-full font-bold text-lg shadow-xl transition-all active:scale-95">Dành cho Giáo viên</button>
-            <button onClick={onStudentLogin} className="border-2 border-white/30 hover:bg-white/10 text-white px-10 py-4 rounded-full font-bold text-lg transition-all active:scale-95">Khu vực Học sinh</button>
+          <LogoMark className="w-12 h-12 mx-auto mb-5" />
+          <h2 className="font-heading font-bold text-3xl md:text-4xl text-white mb-3">Bắt đầu với YuhQuiz</h2>
+          <p className="text-slate-400 text-base max-w-xl mx-auto mb-8">Miễn phí cho giáo viên và học sinh.</p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <button onClick={onTeacherLogin} className="bg-white hover:bg-slate-100 text-slate-900 px-8 py-3.5 rounded-full font-semibold text-base transition-colors">Dành cho Giáo viên</button>
+            <button onClick={onStudentLogin} className="border border-slate-600 hover:bg-slate-800 text-white px-8 py-3.5 rounded-full font-semibold text-base transition-colors">Khu vực Học sinh</button>
           </div>
         </div>
       </section>

@@ -1,12 +1,17 @@
-import React, { useState } from 'react';
-import { UserCircle, BookOpen, Database, BarChart3, Settings, LogOut, ArrowLeft, Trophy } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Routes, Route, Navigate, Link } from 'react-router-dom';
+import { UserCircle, BookOpen, Database, BarChart3, Trophy, ArrowRight, Users } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+import { canonicalSchoolName, normalizeSchoolKey } from '../../lib/schools';
+import { AppShell, AppNavItem, SchoolContextOption } from '../AppShell';
 import { ExamManager } from './ExamManager';
+import { ClassroomManager } from './ClassroomManager';
 import { ProfileView } from '../ProfileView';
 import { QuestionBank } from './QuestionBank';
-import { LogoMark } from '../Logo';
 import { RankBadge } from '../RankBadge';
 import { GlobalLeaderboard } from '../GlobalLeaderboard';
 import { useMyRank } from '../../hooks/useMyRank';
+import { Button, Card, Badge } from '../ui';
 
 interface TeacherDashboardProps {
   currentUser?: any;
@@ -18,181 +23,160 @@ interface TeacherDashboardProps {
   onSwitchToStudentView?: () => void;
 }
 
-type TabType = 'exams' | 'profile' | 'question_bank' | 'stats' | 'settings' | 'leaderboard';
+const StatsPlaceholder: React.FC = () => (
+  <div className="max-w-2xl mx-auto px-4 py-12">
+    <Card padding="lg" className="text-center space-y-4">
+      <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center mx-auto">
+        <BarChart3 className="w-6 h-6" />
+      </div>
+      <Badge tone="neutral">Đang hoàn thiện</Badge>
+      <h2 className="font-heading text-xl font-bold text-slate-900">Thống kê tổng quan liên lớp</h2>
+      <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+        Báo cáo tổng hợp đa kỳ thi đang được phát triển. Hiện tại bạn có thể xem phổ điểm và phân tích từng câu hỏi (Pᵢ) ngay trong từng đề ở mục Quản lý đề thi.
+      </p>
+      <div className="pt-2 flex justify-center">
+        <Link to="/teacher/exams">
+          <Button rightIcon={<ArrowRight className="w-4 h-4" />}>Về Kho đề thi</Button>
+        </Link>
+      </div>
+    </Card>
+  </div>
+);
 
 export const TeacherDashboard: React.FC<TeacherDashboardProps> = (props) => {
-  const [activeTab, setActiveTab] = useState<TabType>('exams');
-  // State quản lý mở rộng khi hover trên máy tính (In-flow Push)
-  const [isSidebarHovered, setIsSidebarHovered] = useState<boolean>(false);
-  const { rank } = useMyRank(props.currentUser?.id);
+  const { rank } = useMyRank(props.currentUser?.id, 'teacher');
+  const [selectedSchool, setSelectedSchool] = useState<string>('all');
+  const [classSchools, setClassSchools] = useState<SchoolContextOption[]>([]);
 
-  const renderContent = () => {
-    switch (activeTab) {
-      case 'exams':
-        return <ExamManager {...props} />;
-      case 'question_bank':
-        return <QuestionBank currentUser={props.currentUser} />;
-      case 'leaderboard':
-        return (
-          <div className="p-4 md:p-8">
-            <GlobalLeaderboard defaultRole="teacher" bare />
-          </div>
-        );
-      case 'profile':
-        return <ProfileView profile={props.profile} onUpdated={p => props.onProfileUpdated?.(p)} />;
-      case 'stats':
-        return (
-          <div className="p-8 flex flex-col items-center justify-center h-full text-center">
-            <BarChart3 className="w-16 h-16 text-slate-300 mb-4" />
-            <h2 className="text-2xl font-bold text-slate-800 mb-2">Thống Kê Tổng Quan</h2>
-            <p className="text-slate-500 max-w-md">
-              Báo cáo tổng hợp từ tất cả các kỳ thi và học sinh.
-            </p>
-          </div>
-        );
-      default:
-        return null;
+  const [classReloadTick, setClassReloadTick] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const loadClassSchools = async () => {
+      if (!props.currentUser?.id) return;
+      const { data } = await supabase
+        .from('classrooms')
+        .select('*')
+        .eq('teacher_id', props.currentUser.id);
+      if (alive && data) {
+        const list = data
+          .map((c: any) => {
+            const name = canonicalSchoolName(c.school);
+            return name ? { id: c.school_id || normalizeSchoolKey(name), name } : null;
+          })
+          .filter(Boolean) as SchoolContextOption[];
+        setClassSchools(list);
+      }
+    };
+    loadClassSchools();
+    return () => {
+      alive = false;
+    };
+  }, [props.currentUser?.id, classReloadTick]);
+
+  const schoolOptions = useMemo(() => {
+    const map = new Map<string, SchoolContextOption>();
+    const profileSchool = canonicalSchoolName(props.profile?.school);
+    if (profileSchool) {
+      const id = props.profile?.school_id || normalizeSchoolKey(profileSchool);
+      map.set(normalizeSchoolKey(profileSchool), { id, name: profileSchool });
     }
-  };
+    classSchools.forEach((s) => {
+      const key = normalizeSchoolKey(s.name);
+      if (key && !map.has(key)) map.set(key, s);
+    });
+    return Array.from(map.values());
+  }, [props.profile?.school, props.profile?.school_id, classSchools]);
 
-  const navItems = [
-    { id: 'exams', label: 'Quản lý Đề Thi', icon: BookOpen },
-    { id: 'question_bank', label: 'Kho Bài Tập', icon: Database },
-    { id: 'leaderboard', label: 'Xếp Hạng', icon: Trophy },
-    { id: 'stats', label: 'Thống Kê', icon: BarChart3 },
-    { id: 'profile', label: 'Hồ sơ cá nhân', icon: UserCircle },
+  const navItems: AppNavItem[] = [
+    { to: '/teacher/exams', label: 'Quản lý đề thi', mobileLabel: 'Đề thi', icon: BookOpen, mobilePrimary: true },
+    { to: '/teacher/classes', label: 'Lớp học', mobileLabel: 'Lớp học', icon: Users, mobilePrimary: true },
+    { to: '/teacher/question-bank', label: 'Kho bài tập', mobileLabel: 'Câu hỏi', icon: Database, mobilePrimary: true },
+    { to: '/teacher/leaderboard', label: 'Xếp hạng', mobileLabel: 'Xếp hạng', icon: Trophy, mobilePrimary: true },
+    { to: '/teacher/stats', label: 'Thống kê', icon: BarChart3, badge: 'Sắp mở' },
+    { to: '/teacher/profile', label: 'Hồ sơ cá nhân', icon: UserCircle },
   ];
 
   return (
-    <div className="flex h-screen overflow-hidden font-sans">
-      
-      {/* ── SIDEBAR: TỰ ĐỘNG THU GỌN VÀ MỞ RỘNG KHI HOVER (IN-FLOW PUSH) ── */}
-      <aside
-        onMouseEnter={() => setIsSidebarHovered(true)}
-        onMouseLeave={() => setIsSidebarHovered(false)}
-        className={`glass-panel !rounded-none !border-y-0 !border-l-0 flex flex-col transition-[width] duration-300 ease-in-out shrink-0 z-40 overflow-hidden ${
-          isSidebarHovered ? 'w-64' : 'w-16'
-        }`}
-      >
-        
-        {/* LOGO */}
-        <div
-          className="h-16 flex items-center px-4 border-b border-slate-100 cursor-pointer overflow-hidden shrink-0"
-          onClick={props.onBackToHome}
-          title={!isSidebarHovered ? 'Về trang chủ' : undefined}
-        >
-          <div className="w-8 h-8 shrink-0 flex items-center justify-center">
-            <LogoMark className="w-8 h-8" />
-          </div>
-          <div
-            className={`ml-3 leading-tight overflow-hidden whitespace-nowrap transition-all duration-300 ${
-              isSidebarHovered ? 'opacity-100 max-w-[180px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'
-            }`}
+    <AppShell
+      roleMode="teacher"
+      userCode={props.profile?.user_code}
+      brandTitle="YuhQuiz"
+      onBrandClick={props.onBackToHome}
+      navItems={navItems}
+      schoolOptions={schoolOptions}
+      selectedSchool={selectedSchool}
+      onSelectSchool={setSelectedSchool}
+      onSwitchRole={props.onSwitchToStudentView}
+      switchRoleLabel="Đổi sang Học sinh"
+      onLogout={props.onLogout}
+      sidebarExtra={(collapsed) =>
+        rank ? (
+          <Link
+            to="/teacher/leaderboard"
+            className="w-full h-[54px] px-[21px] border-b border-slate-100 flex items-center gap-2.5 hover:bg-slate-50 transition-colors whitespace-nowrap overflow-hidden shrink-0"
+            title={
+              collapsed
+                ? `Danh hiệu: ${rank.rank_tier} (${rank.exams_count ?? 0} đề đóng góp)`
+                : undefined
+            }
           >
-            <span className="block font-heading font-extrabold text-lg text-slate-800 tracking-tight">Teacher</span>
-            {props.profile?.user_code && (
-              <span className="block text-[11px] text-slate-500">Mã: <b className="font-mono">{props.profile.user_code}</b></span>
+            <RankBadge tier={rank.rank_tier} size={26} showLabel={false} />
+            {!collapsed && (
+              <div className="min-w-0 text-left">
+                <p className="text-xs font-semibold text-slate-800 truncate">{rank.rank_tier}</p>
+                <p className="text-[11px] text-slate-500 tabular-nums">
+                  {rank.exams_count ?? 0} đề đã đóng góp
+                </p>
+              </div>
             )}
-          </div>
-        </div>
-
-        {/* Ô NHỎ HIỂN THỊ RANK ĐÓNG GÓP */}
-        {rank && (
-          <button
-            onClick={() => setActiveTab('leaderboard')}
-            className={`w-full py-2.5 border-b border-slate-100 flex items-center hover:bg-white/60 transition-all ${
-              isSidebarHovered ? 'px-3.5 justify-start' : 'px-2 justify-center'
-            }`}
-            title={!isSidebarHovered ? `Xếp hạng: ${rank.rank_tier} (${rank.exams_count ?? 0} đề đã đóng góp)` : 'Xem bảng xếp hạng toàn hệ thống'}
-          >
-            <div className="shrink-0 flex items-center justify-center">
-              <RankBadge tier={rank.rank_tier} size={28} showLabel={false} />
+          </Link>
+        ) : null
+      }
+    >
+      <Routes>
+        <Route
+          path="exams"
+          element={
+            <ExamManager
+              {...props}
+              selectedSchoolContext={selectedSchool}
+            />
+          }
+        />
+        <Route
+          path="classes"
+          element={
+            <ClassroomManager
+              currentUser={props.currentUser}
+              profile={props.profile}
+              selectedSchoolContext={selectedSchool}
+              onClassesChanged={() => setClassReloadTick((t) => t + 1)}
+            />
+          }
+        />
+        <Route path="question-bank" element={<QuestionBank currentUser={props.currentUser} />} />
+        <Route
+          path="leaderboard"
+          element={
+            <div className="p-4 md:p-8">
+              <GlobalLeaderboard defaultRole="teacher" bare />
             </div>
-            <div
-              className={`ml-3 min-w-0 text-left overflow-hidden whitespace-nowrap transition-all duration-300 ${
-                isSidebarHovered ? 'opacity-100 max-w-[180px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'
-              }`}
-            >
-              <p className="text-xs font-bold text-slate-700 truncate">{rank.rank_tier}</p>
-              <p className="text-[11px] text-slate-400">{rank.exams_count ?? 0} đề đã đóng góp</p>
-            </div>
-          </button>
-        )}
-
-        {/* MENU ITEMS */}
-        <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto overflow-x-hidden">
-          {navItems.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => setActiveTab(id as TabType)}
-              title={!isSidebarHovered ? label : undefined}
-              className={`w-full flex items-center p-2.5 rounded-xl transition-all ${
-                isSidebarHovered ? 'px-3 justify-start' : 'justify-center'
-              } ${
-                activeTab === id
-                  ? 'bg-blue-50 text-blue-700 font-bold'
-                  : 'text-slate-600 hover:bg-white/60 font-medium'
-              }`}
-            >
-              <Icon className="w-5 h-5 flex-shrink-0" />
-              <span
-                className={`ml-3 whitespace-nowrap overflow-hidden transition-all duration-300 ${
-                  isSidebarHovered ? 'opacity-100 max-w-[180px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'
-                }`}
-              >
-                {label}
-              </span>
-            </button>
-          ))}
-        </nav>
-
-        {/* FOOTER ACTIONS */}
-        <div className="p-2.5 border-t border-slate-100 space-y-2 shrink-0 overflow-hidden">
-          {props.onSwitchToStudentView && (
-            <button
-              onClick={props.onSwitchToStudentView}
-              title={!isSidebarHovered ? 'Đổi sang Học Sinh' : undefined}
-              className={`w-full flex items-center p-2.5 rounded-xl text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition-all font-medium group ${
-                isSidebarHovered ? 'px-3 justify-start' : 'justify-center'
-              }`}
-            >
-              <ArrowLeft className="w-5 h-5 flex-shrink-0 group-hover:text-emerald-700" />
-              <span
-                className={`ml-3 whitespace-nowrap overflow-hidden transition-all duration-300 ${
-                  isSidebarHovered ? 'opacity-100 max-w-[180px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'
-                }`}
-              >
-                Đổi sang Học Sinh
-              </span>
-            </button>
-          )}
-
-          {props.onLogout && (
-            <button
-              onClick={props.onLogout}
-              title={!isSidebarHovered ? 'Đăng xuất' : undefined}
-              className={`w-full flex items-center p-2.5 rounded-xl text-slate-600 hover:bg-rose-50 hover:text-rose-600 transition-all font-medium group ${
-                isSidebarHovered ? 'px-3 justify-start' : 'justify-center'
-              }`}
-            >
-              <LogOut className="w-5 h-5 flex-shrink-0 group-hover:text-rose-600" />
-              <span
-                className={`ml-3 whitespace-nowrap overflow-hidden transition-all duration-300 ${
-                  isSidebarHovered ? 'opacity-100 max-w-[180px] translate-x-0' : 'opacity-0 max-w-0 -translate-x-2 pointer-events-none'
-                }`}
-              >
-                Đăng xuất
-              </span>
-            </button>
-          )}
-        </div>
-      </aside>
-
-      {/* ── MAIN CONTENT (TỰ ĐỘNG DỊCH CHUYỂN KHI THANH BÊN MỞ RỘNG) ── */}
-      <main className="flex-1 overflow-y-auto relative">
-         {renderContent()}
-      </main>
-
-    </div>
+          }
+        />
+        <Route path="stats" element={<StatsPlaceholder />} />
+        <Route
+          path="profile"
+          element={
+            <ProfileView
+              profile={props.profile}
+              viewMode="teacher"
+              onUpdated={(p) => props.onProfileUpdated?.(p)}
+            />
+          }
+        />
+        <Route path="*" element={<Navigate to="/teacher/exams" replace />} />
+      </Routes>
+    </AppShell>
   );
 };

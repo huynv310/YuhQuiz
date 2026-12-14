@@ -9,12 +9,12 @@
 -- 1. HÀM CHUẨN HÓA KHÓA TÊN TRƯỜNG ------------------------------------------
 CREATE OR REPLACE FUNCTION public.normalize_school_key(p_name text)
 RETURNS text
-LANGUAGE sql IMMUTABLE SET search_path = public AS $$
+LANGUAGE sql IMMUTABLE SET search_path = public, extensions AS $$
   SELECT NULLIF(
     trim(
       regexp_replace(
         regexp_replace(
-          replace(replace(lower(public.unaccent(coalesce(p_name, ''))), 'đ', 'd'), 'Đ', 'd'),
+          replace(replace(lower(unaccent(coalesce(p_name, ''))), 'đ', 'd'), 'Đ', 'd'),
           '[^a-z0-9\s]+', ' ', 'g'
         ),
         '\s+', ' ', 'g'
@@ -36,8 +36,23 @@ CREATE TABLE IF NOT EXISTS public.schools (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS idx_schools_norm_trgm
-  ON public.schools USING gin (normalized_key gin_trgm_ops);
+DO $$
+DECLARE
+  v_trgm_schema text;
+BEGIN
+  SELECT n.nspname INTO v_trgm_schema
+  FROM pg_opclass oc
+  JOIN pg_namespace n ON n.oid = oc.opcnamespace
+  WHERE oc.opcname = 'gin_trgm_ops'
+  LIMIT 1;
+
+  IF v_trgm_schema IS NOT NULL THEN
+    EXECUTE format(
+      'CREATE INDEX IF NOT EXISTS idx_schools_norm_trgm ON public.schools USING gin (normalized_key %I.gin_trgm_ops)',
+      v_trgm_schema
+    );
+  END IF;
+END $$;
 
 ALTER TABLE public.schools ENABLE ROW LEVEL SECURITY;
 

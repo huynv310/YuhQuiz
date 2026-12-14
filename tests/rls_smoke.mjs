@@ -364,6 +364,32 @@ check('rl: per-key row cap (spam ≤ 50)', await (async()=>{ const K3='c'.repeat
   const subRes = (await db.query(`insert into submissions(exam_id,session_token,student_name,score_part_1,total_score,status)
     values('${EX_BANK}','${TOK_100}','HS Gioi',100.00,100.00,'submitted') returning total_score`)).rows;
   check('submissions: score 100.00 supported without overflow', subRes, v => Number(v[0]?.total_score) === 100);
+
+  // 6. Multi-school catalog + visibility = 'school' isolation
+  const S3 = '33333333-4444-5555-6666-777777777777';
+  await db.exec('reset role');
+  await db.exec(`insert into auth.users(id,email,raw_user_meta_data) values ('${S3}','s3@x.com','{"phone":"0908","role":"student","full_name":"HS3"}');`);
+  const sch1Res = await as(T2, 'authenticated', `select (public.resolve_or_create_school('  THPT  Tam Đảo 2 ')).id as id`);
+  const sch2Res = await as(S2, 'authenticated', `select (public.resolve_or_create_school('THPT Kim Ngọc')).id as id`);
+  const sch1Id = sch1Res?.[0]?.id;
+  const sch2Id = sch2Res?.[0]?.id;
+  check('schools: normalized lookup returns id', sch1Id && sch2Id && sch1Id !== sch2Id, Boolean);
+  const schDupRes = await as(S3, 'authenticated', `select (public.resolve_or_create_school('thpt tam dao 2')).id as id`);
+  check('schools: accent/case-folded duplicate resolves same school_id', schDupRes?.[0]?.id === sch1Id, Boolean);
+
+  await as(S3, 'authenticated', `update profiles set school_id='${sch1Id}' where id='${S3}'`);
+  await as(S2, 'authenticated', `update profiles set school_id='${sch2Id}' where id='${S2}'`);
+  const EX_SCH = '88888888-8888-8888-8888-888888888882';
+  await as(T2, 'authenticated', `insert into exams(id,title,grade,duration_minutes,visibility,school_id,config) values('${EX_SCH}','De Truong 1',12,45,'school','${sch1Id}','{}')`);
+  check('school exam: same-school student S3 sees it in public_exams',
+    await as(S3, 'authenticated', `select id, visibility, school_name from public_exams where id='${EX_SCH}'`),
+    v => Array.isArray(v) && v.length === 1 && v[0].visibility === 'school' && v[0].school_name === 'THPT Tam Đảo 2');
+  check('school exam: different-school student S2 cannot see it in public_exams',
+    await as(S2, 'authenticated', `select id from public_exams where id='${EX_SCH}'`),
+    empty);
+  check('school exam: different-school student S2 blocked from start_attempt',
+    await as(S2, 'authenticated', `select public.start_attempt('${EX_SCH}','aaaaaaaa-2222-3333-4444-555555555555','HS2')`),
+    denied);
 }
 
 if (fail) { console.error(`\n${fail} check(s) FAILED`); process.exit(1); }

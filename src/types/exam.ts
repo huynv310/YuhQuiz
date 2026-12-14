@@ -17,6 +17,16 @@ export interface ExamConfig {
   source?: 'question_bank';
 }
 
+export type ExamVisibility = 'public' | 'school' | 'class';
+
+export interface SchoolItem {
+  id: string;
+  name: string;
+  short_name?: string | null;
+  province?: string | null;
+  is_verified?: boolean;
+}
+
 export interface Exam {
   id: string;
   short_id?: string | null;
@@ -36,6 +46,9 @@ export interface Exam {
   start_at?: string | null;
   end_at?: string | null;
   is_private?: boolean;
+  visibility?: ExamVisibility;
+  school_id?: string | null;
+  school_name?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at?: string;
@@ -47,6 +60,7 @@ export interface Profile {
   phone: string;
   email: string;
   school: string;
+  school_id?: string | null;
   dob?: string | null;
   role: 'teacher' | 'student';
   user_code: string;
@@ -59,6 +73,7 @@ export interface Classroom {
   name: string;
   subject: string;
   school?: string;
+  school_id?: string | null;
   class_code: string;
   created_at: string;
   class_memberships?: { count: number }[];

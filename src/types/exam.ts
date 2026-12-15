@@ -49,6 +49,7 @@ export interface Exam {
   visibility?: ExamVisibility;
   school_id?: string | null;
   school_name?: string | null;
+  school_province?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at?: string;

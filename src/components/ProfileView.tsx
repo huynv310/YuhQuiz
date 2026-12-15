@@ -23,9 +23,14 @@ import { signOutEverywhere } from '../lib/session';
 import { listRescue, removeRescue } from '../lib/rescue';
 import { RankBadge } from './RankBadge';
 import { useMyRank } from '../hooks/useMyRank';
-import { SchoolCombobox } from './SchoolCombobox';
-import { canonicalSchoolName, resolveOrCreateSchool } from '../lib/schools';
-import { Badge, Button, Card, Dialog, useToast } from './ui';
+import { ProvinceSchoolPicker } from './SchoolCombobox';
+import {
+  canonicalSchoolName,
+  findProvinceForSchool,
+  isVerifiedSchoolInProvince,
+  resolveOrCreateSchool,
+} from '../lib/schools';
+import { Badge, Button, Card, Dialog, ThemedSelect, useToast } from './ui';
 
 interface Props {
   profile: any;
@@ -160,7 +165,7 @@ const DeleteAccountModal: React.FC<{
             <p className="text-mutedForeground">
               Hành động này <b>không thể hoàn tác</b>. Những dữ liệu sau sẽ bị xóa ngay:
             </p>
-            <ul className="rounded-2xl bg-rose-500/12 text-rose-700 dark:text-rose-300 p-3.5 space-y-1.5 list-disc pl-7 text-xs">
+            <ul className="rounded-2xl -/15 text-rose-700 dark:text-rose-300 p-3.5 space-y-1.5 list-disc pl-7 text-xs">
               {items.map((i) => (
                 <li key={i}>{i}</li>
               ))}
@@ -192,7 +197,7 @@ const DeleteAccountModal: React.FC<{
               maxLength={8}
             />
             {err && (
-              <div role="alert" className="rounded-2xl bg-rose-500/12 text-rose-600 dark:text-rose-400 px-3.5 py-2 text-xs">
+              <div role="alert" className="rounded-2xl -/15 text-rose-600 dark:text-rose-400 px-3.5 py-2 text-xs">
                 {err}
               </div>
             )}
@@ -228,11 +233,34 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
   const [phone, setPhone] = useState<string>(profile?.phone || '');
   const [school, setSchool] = useState<string>(canonicalSchoolName(profile?.school) || '');
   const [schoolId, setSchoolId] = useState<string | null>(profile?.school_id || null);
+  const [province, setProvince] = useState<string>('');
+  const [legacySchoolNotice, setLegacySchoolNotice] = useState<boolean>(false);
   const [dob, setDob] = useState<string>(profile?.dob || '');
   const [grade, setGrade] = useState<number>(profile?.grade || 12);
   const [showDelete, setShowDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const trimmed = school.trim();
+    if (!trimmed) {
+      setLegacySchoolNotice(false);
+      return;
+    }
+    findProvinceForSchool(trimmed).then((found) => {
+      if (cancelled) return;
+      if (found) {
+        setLegacySchoolNotice(false);
+        setProvince((prev) => prev || found);
+      } else {
+        setLegacySchoolNotice(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [school]);
 
   const dirty =
     fullName.trim() !== (profile?.full_name || '') ||
@@ -262,9 +290,19 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
         });
         if (taken) throw new Error('Số điện thoại này đã được tài khoản khác sử dụng.');
       }
-      const resolved = school.trim()
-        ? await resolveOrCreateSchool(school, schoolId)
-        : { id: null, name: '' };
+      let resolved: { id: string | null; name: string } = { id: null, name: '' };
+      if (school.trim()) {
+        const effectiveProvince = province || (await findProvinceForSchool(school)) || '';
+        const validSchool = await isVerifiedSchoolInProvince(effectiveProvince, school);
+        if (!validSchool) {
+          setMsg({
+            ok: false,
+            text: 'Tên trường hiện tại chưa thuộc danh mục chuẩn 34 tỉnh/thành. Vui lòng chọn lại Tỉnh/Thành phố và Trường học.',
+          });
+          return;
+        }
+        resolved = await resolveOrCreateSchool(school, schoolId, effectiveProvince);
+      }
 
       const patch: any = {
         full_name: fullName.trim(),
@@ -391,18 +429,26 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
             </Field>
             <Field
               icon={<GraduationCap className="w-3.5 h-3.5" />}
-              label={isTeacherView ? 'Trường công tác' : 'Trường đang học'}
+              label={isTeacherView ? 'Tỉnh/Thành & Trường công tác' : 'Tỉnh/Thành & Trường đang học'}
             >
-              <SchoolCombobox
+              <ProvinceSchoolPicker
+                province={province}
+                onProvinceChange={setProvince}
                 value={school}
                 schoolId={schoolId}
-                onChange={(name, id) => {
+                onChange={(name, id, nextProvince) => {
                   setSchool(name);
                   setSchoolId(id);
+                  if (nextProvince !== undefined) setProvince(nextProvince);
                 }}
-                placeholder="Chọn hoặc nhập tên trường..."
+                layout="stack"
                 ariaLabel={isTeacherView ? 'Trường công tác' : 'Trường đang học'}
               />
+              {legacySchoolNotice && (
+                <p className="mt-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                  Tên trường cũ chưa nằm trong danh mục chuẩn 34 tỉnh/thành — vui lòng chọn lại Tỉnh/Thành phố và Trường học.
+                </p>
+              )}
             </Field>
             <Field icon={<Cake className="w-3.5 h-3.5" />} label="Ngày sinh">
               <input
@@ -415,17 +461,15 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
             </Field>
             {!isTeacherAccount && (
               <Field icon={<GraduationCap className="w-3.5 h-3.5" />} label="Khối lớp">
-                <select
-                  className="field"
-                  value={grade}
-                  onChange={(e) => setGrade(Number(e.target.value))}
-                >
-                  {GRADES.map((g) => (
-                    <option key={g} value={g}>
-                      Khối {g}
-                    </option>
-                  ))}
-                </select>
+                <ThemedSelect
+                  value={String(grade)}
+                  onChange={(v) => setGrade(Number(v))}
+                  ariaLabel="Khối lớp"
+                  options={GRADES.map((g) => ({
+                    value: String(g),
+                    label: `Khối ${g}`,
+                  }))}
+                />
               </Field>
             )}
           </div>
@@ -434,7 +478,7 @@ export const ProfileView: React.FC<Props> = ({ profile, viewMode, onUpdated }) =
             <div
               role={msg.ok ? 'status' : 'alert'}
               className={`rounded-2xl px-3.5 py-2.5 text-sm font-medium ${
-                msg.ok ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
+                msg.ok ? '-/15 text-emerald-700 dark:text-emerald-300' : '-/15 text-rose-600 dark:text-rose-400'
               }`}
             >
               {msg.text}

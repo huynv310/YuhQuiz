@@ -28,8 +28,9 @@ import { downloadRescue } from '../../lib/rescue';
 import { ExamSearchBar, filterExams } from '../SubjectGroups';
 import { RankBadge } from '../RankBadge';
 import { useMyRank } from '../../hooks/useMyRank';
-import { canonicalSchoolName, normalizeSchoolKey } from '../../lib/schools';
+import { canonicalSchoolName, findProvinceForSchool, normalizeSchoolKey } from '../../lib/schools';
 import { Badge, Button, Card, Tabs } from '../ui';
+import { ThemedSelect } from '../ui/ThemedSelect';
 
 interface ExamListProps {
   currentUser: any;
@@ -80,7 +81,7 @@ function getExamTimeState(ex: any, nowMs: number): {
     return {
       state: 'upcoming',
       label: `Mở ${timeStr}`,
-      tone: 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/35',
+      tone: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35',
       sortRank: 2,
       urgencyMs: startMs - nowMs,
     };
@@ -98,8 +99,8 @@ function getExamTimeState(ex: any, nowMs: number): {
       label: remainLabel,
       tone:
         diffMin <= 180
-          ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/35'
-          : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35',
+          ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35'
+          : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35',
       sortRank: 0,
       urgencyMs: endMs - nowMs,
     };
@@ -138,7 +139,9 @@ export const ExamList: React.FC<ExamListProps> = ({
   const [examQuery, setExamQuery] = useState('');
   const [examGrade, setExamGrade] = useState<number | 'all'>('all');
   const [examSubject, setExamSubject] = useState('all');
+  const [publicProvinceFilter, setPublicProvinceFilter] = useState('');
   const [publicSchoolFilter, setPublicSchoolFilter] = useState('');
+  const [inferredExamProvs, setInferredExamProvs] = useState<Record<string, string>>({});
   const [attemptFilter, setAttemptFilter] = useState<AttemptFilter>('all');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
@@ -251,7 +254,7 @@ export const ExamList: React.FC<ExamListProps> = ({
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [scopeTab, selectedClassTab, examQuery, examGrade, examSubject, publicSchoolFilter, attemptFilter, selectedSchoolContext]);
+  }, [scopeTab, selectedClassTab, examQuery, examGrade, examSubject, publicProvinceFilter, publicSchoolFilter, attemptFilter, selectedSchoolContext]);
 
   const handleReviewOne = (ex: any, sub: any) => {
     const sName = profile?.full_name || currentUser?.full_name || currentUser?.email?.split('@')[0] || 'Học sinh';
@@ -323,6 +326,23 @@ export const ExamList: React.FC<ExamListProps> = ({
     return exams.filter((e) => !e.isAssigned && !e.isSchoolScoped && !e.is_private);
   }, [exams]);
 
+  useEffect(() => {
+    if (scopeTab !== 'public' || !publicProvinceFilter) return;
+    let alive = true;
+    const missing = publicPoolExams
+      .filter((e) => !e.school_province && e.school_name)
+      .map((e) => canonicalSchoolName(e.school_name));
+    const unique = Array.from(new Set(missing)).filter((s) => s && !(s in inferredExamProvs));
+    if (unique.length === 0) return;
+    Promise.all(unique.map(async (s) => [s, await findProvinceForSchool(s)] as const)).then((pairs) => {
+      if (!alive) return;
+      setInferredExamProvs((prev) => ({ ...prev, ...Object.fromEntries(pairs) }));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [scopeTab, publicProvinceFilter, publicPoolExams]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Nếu chưa có bài lớp/trường giao và có đề công khai, tự mở tab phù hợp hoặc giữ tab rõ ràng
   useEffect(() => {
     if (!isLoading && todoExams.length === 0 && publicPoolExams.length > 0 && selectedClassTab === 'all') {
@@ -340,6 +360,10 @@ export const ExamList: React.FC<ExamListProps> = ({
       'all',
       scopeTab === 'public' ? publicSchoolFilter || 'all' : 'all'
     ).filter((ex) => {
+      if (scopeTab === 'public' && publicProvinceFilter) {
+        const prov = ex.school_province || inferredExamProvs[canonicalSchoolName(ex.school_name)] || '';
+        if (prov !== publicProvinceFilter) return false;
+      }
       if (attemptFilter === 'todo') return !submittedMap.has(ex.id);
       if (attemptFilter === 'done') return submittedMap.has(ex.id);
       return true;
@@ -352,7 +376,7 @@ export const ExamList: React.FC<ExamListProps> = ({
         ib = order.indexOf(b);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'vi');
     });
-  }, [activePool, examQuery, examGrade, scopeTab, publicSchoolFilter, attemptFilter, submittedMap]);
+  }, [activePool, examQuery, examGrade, scopeTab, publicProvinceFilter, publicSchoolFilter, inferredExamProvs, attemptFilter, submittedMap]);
 
   const filteredExams = useMemo(() => {
     return filterExams(
@@ -362,11 +386,15 @@ export const ExamList: React.FC<ExamListProps> = ({
       examSubject,
       scopeTab === 'public' ? publicSchoolFilter || 'all' : 'all'
     ).filter((ex) => {
+      if (scopeTab === 'public' && publicProvinceFilter) {
+        const prov = ex.school_province || inferredExamProvs[canonicalSchoolName(ex.school_name)] || '';
+        if (prov !== publicProvinceFilter) return false;
+      }
       if (attemptFilter === 'todo') return !submittedMap.has(ex.id);
       if (attemptFilter === 'done') return submittedMap.has(ex.id);
       return true;
     });
-  }, [activePool, examQuery, examGrade, examSubject, scopeTab, publicSchoolFilter, attemptFilter, submittedMap]);
+  }, [activePool, examQuery, examGrade, examSubject, scopeTab, publicProvinceFilter, publicSchoolFilter, inferredExamProvs, attemptFilter, submittedMap]);
 
   const visibleExams = filteredExams.slice(0, visibleCount);
   const hasMore = filteredExams.length > visibleCount;
@@ -375,6 +403,7 @@ export const ExamList: React.FC<ExamListProps> = ({
     examQuery.trim() ||
       examGrade !== 'all' ||
       examSubject !== 'all' ||
+      publicProvinceFilter.trim() ||
       publicSchoolFilter.trim() ||
       attemptFilter !== 'all'
   );
@@ -383,6 +412,7 @@ export const ExamList: React.FC<ExamListProps> = ({
     setExamQuery('');
     setExamGrade('all');
     setExamSubject('all');
+    setPublicProvinceFilter('');
     setPublicSchoolFilter('');
     setAttemptFilter('all');
   };
@@ -573,31 +603,40 @@ export const ExamList: React.FC<ExamListProps> = ({
                   {scopeTab === 'public' && (
                     <SchoolCombobox
                       pill
+                      size="sm"
+                      province={publicProvinceFilter}
+                      onProvinceChange={(prov) => {
+                        setPublicProvinceFilter(prov);
+                        setPublicSchoolFilter('');
+                      }}
                       value={publicSchoolFilter}
                       onChange={(name) => setPublicSchoolFilter(name)}
                       allowAllOption
-                      allLabel="Mọi trường"
+                      allLabel="Mọi trường trong tỉnh"
                       ariaLabel="Lọc theo trường"
-                      className="w-full sm:w-52"
+                      className="w-full lg:w-[390px]"
                     />
                   )}
-                  <select
-                    aria-label="Lọc theo trạng thái làm bài"
+                  <ThemedSelect
+                    pill
+                    size="sm"
+                    ariaLabel="Lọc theo trạng thái làm bài"
                     value={attemptFilter}
-                    onChange={(e) => setAttemptFilter(e.target.value as AttemptFilter)}
-                    className="field-pill w-auto min-w-[120px]"
-                  >
-                    <option value="all">Mọi trạng thái</option>
-                    <option value="todo">Chưa làm</option>
-                    <option value="done">Đã nộp</option>
-                  </select>
+                    onChange={(v) => setAttemptFilter(v as AttemptFilter)}
+                    options={[
+                      { value: 'all', label: 'Mọi trạng thái' },
+                      { value: 'todo', label: 'Chưa làm' },
+                      { value: 'done', label: 'Đã nộp' },
+                    ]}
+                    containerClassName="w-auto min-w-[138px]"
+                  />
                 </>
               }
             />
 
             {/* Subject Quick Chips */}
             {subjectCounts.length > 0 && (
-              <div className="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5">
+              <div className="flex items-center gap-1.5 overflow-x-auto pt-1 pb-1 pr-4">
                 <button
                   type="button"
                   onClick={() => setExamSubject('all')}

@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { ShieldCheck, GraduationCap, Phone, School, Calendar, Check, AlertCircle, RefreshCw } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { SchoolCombobox } from './SchoolCombobox';
-import { canonicalSchoolName, resolveOrCreateSchool } from '../lib/schools';
+import { ProvinceSchoolPicker } from './SchoolCombobox';
+import {
+  canonicalSchoolName,
+  isVerifiedSchoolInProvince,
+  resolveOrCreateSchool,
+} from '../lib/schools';
 import { useConsent } from './ConsentProvider';
 import { LegalConsentCheckbox } from './LegalConsentCheckbox';
 
@@ -17,6 +21,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
   const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [phone, setPhone] = useState('');
   const [dob, setDob] = useState('');
+  const [province, setProvince] = useState('');
   const [school, setSchool] = useState('');
   const [schoolId, setSchoolId] = useState<string | null>(null);
   const [fullName, setFullName] = useState(user.user_metadata?.full_name || user.user_metadata?.name || '');
@@ -33,8 +38,12 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
       return false;
     }
 
+    if (!province.trim()) {
+      setErrorMsg('Vui lòng chọn Tỉnh/Thành phố.');
+      return false;
+    }
     if (!school.trim()) {
-      setErrorMsg('Vui lòng nhập tên trường học.');
+      setErrorMsg('Vui lòng chọn trường học trong danh sách.');
       return false;
     }
 
@@ -67,7 +76,13 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
       const prefix = role === 'teacher' ? 'GV' : 'HS';
       const userCode = `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
 
-      const resolved = await resolveOrCreateSchool(school, schoolId);
+      const validSchool = await isVerifiedSchoolInProvince(province, school);
+      if (!validSchool) {
+        setErrorMsg('Chỉ được chọn trường học có sẵn theo Tỉnh/Thành phố.');
+        setIsLoading(false);
+        return;
+      }
+      const resolved = await resolveOrCreateSchool(school, schoolId, province);
       const profilePayload: any = {
         id: user.id,
         full_name: fullName.trim() || 'Người Dùng',
@@ -121,7 +136,7 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
         </div>
 
         {errorMsg && (
-          <div className="mb-4 p-3 bg-rose-500/12 border border-rose-500/35 rounded-2xl flex items-start space-x-2 text-xs text-rose-700 dark:text-rose-300">
+          <div className="mb-4 p-3 -/15 border border-rose-500/35 rounded-2xl flex items-start space-x-2 text-xs text-rose-700 dark:text-rose-300">
             <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
@@ -185,32 +200,33 @@ export const CompleteProfileModal: React.FC<CompleteProfileModalProps> = ({ user
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="font-bold text-mutedForeground block mb-1">Ngày sinh *</label>
-              <input
-                type="date"
-                required
-                value={dob}
-                onChange={(e) => setDob(e.target.value)}
-                className="w-full px-3 py-2 bg-surfaceMuted/60 border border-border rounded-2xl focus:border-primary focus:bg-surface focus:outline-none transition-all text-xs"
-              />
-            </div>
+          <div>
+            <label className="font-bold text-mutedForeground block mb-1">Ngày sinh *</label>
+            <input
+              type="date"
+              required
+              value={dob}
+              onChange={(e) => setDob(e.target.value)}
+              className="w-full px-3 py-2 bg-surfaceMuted/60 border border-border rounded-2xl focus:border-primary focus:bg-surface focus:outline-none transition-all text-xs"
+            />
+          </div>
 
-            <div>
-              <label className="font-bold text-mutedForeground block mb-1">Trường học *</label>
-              <SchoolCombobox
-                value={school}
-                schoolId={schoolId}
-                onChange={(name, id) => {
-                  setSchool(name);
-                  setSchoolId(id);
-                }}
-                required
-                placeholder="VD: THPT Chuyên"
-                ariaLabel="Trường học"
-              />
-            </div>
+          <div>
+            <label className="font-bold text-mutedForeground block mb-1">Tỉnh/Thành &amp; Trường học *</label>
+            <ProvinceSchoolPicker
+              province={province}
+              onProvinceChange={setProvince}
+              value={school}
+              schoolId={schoolId}
+              onChange={(name, id, nextProvince) => {
+                setSchool(name);
+                setSchoolId(id);
+                if (nextProvince !== undefined) setProvince(nextProvince);
+              }}
+              required
+              layout="stack"
+              ariaLabel="Trường học"
+            />
           </div>
 
           <LegalConsentCheckbox

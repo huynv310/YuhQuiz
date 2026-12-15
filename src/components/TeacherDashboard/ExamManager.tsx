@@ -19,7 +19,7 @@ import { exportGradebookToExcel } from '../../utils/excelExporter';
 import { SUBJECT_PRESETS } from '../../constants/subjectPresets';
 import { canonicalSchoolName } from '../../lib/schools';
 import { examLink } from '../../lib/examId';
-import { Badge, Button, Card, ConfirmDialog, Dialog, Tabs, useToast } from '../ui';
+import { Badge, Button, Card, ConfirmDialog, Dialog, Tabs, ThemedSelect, useToast } from '../ui';
 
 interface TeacherDashboardProps {
   currentUser?: any;
@@ -245,7 +245,7 @@ export const ExamManager: React.FC<TeacherDashboardProps> = ({
     if (sec < 6) {
       return { 
         label: 'Nghi vấn khoanh bừa (< 6s)', 
-        color: 'text-amber-800 dark:text-amber-300 bg-amber-500/12 border-amber-500/35', 
+        color: 'text-amber-800 dark:text-amber-300 -/15 border-amber-500/35', 
         icon: <Zap className="w-3 h-3 text-amber-600 dark:text-amber-400" /> 
       };
     }
@@ -259,7 +259,7 @@ export const ExamManager: React.FC<TeacherDashboardProps> = ({
     if (sec < 120) {
       return { 
         label: 'Bình thường', 
-        color: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/12 border-emerald-500/30', 
+        color: 'text-emerald-700 dark:text-emerald-300 -/15 border-emerald-500/30', 
         icon: <CheckCircle className="w-3 h-3 text-emerald-500" /> 
       };
     }
@@ -541,17 +541,18 @@ export const ExamManager: React.FC<TeacherDashboardProps> = ({
 
                   <div className="flex items-center gap-2">
                     {uniqueClasses.length > 0 && (
-                      <select
-                        aria-label="Lọc theo lớp"
+                      <ThemedSelect
+                        pill
+                        size="sm"
+                        ariaLabel="Lọc theo lớp"
                         value={classFilter}
-                        onChange={(e) => setClassFilter(e.target.value)}
-                        className="field-pill !w-auto !py-1.5 !text-xs font-medium"
-                      >
-                        <option value="all">Tất cả các lớp</option>
-                        {uniqueClasses.map(cls => (
-                          <option key={cls} value={cls}>Lớp {cls}</option>
-                        ))}
-                      </select>
+                        onChange={setClassFilter}
+                        options={[
+                          { value: 'all', label: 'Tất cả các lớp' },
+                          ...uniqueClasses.map((cls) => ({ value: cls, label: `Lớp ${cls}` })),
+                        ]}
+                        containerClassName="w-auto min-w-[140px]"
+                      />
                     )}
 
                     <div className="relative w-40 sm:w-48">
@@ -822,7 +823,7 @@ export const ExamManager: React.FC<TeacherDashboardProps> = ({
             {/* THANH ĐÁNH GIÁ NĂNG LỰC */}
             <div className="grid grid-cols-3 gap-3 my-4">
               <div className="bg-surfaceMuted/60 border border-border p-3 rounded-2xl flex items-center space-x-3">
-                <div className="w-9 h-9 rounded-2xl bg-rose-500/12 flex items-center justify-center text-rose-600 dark:text-rose-400">
+                <div className="w-9 h-9 rounded-2xl -/15 flex items-center justify-center text-rose-600 dark:text-rose-400">
                   <AlertTriangle className="w-4 h-4" />
                 </div>
                 <div>
@@ -837,7 +838,7 @@ export const ExamManager: React.FC<TeacherDashboardProps> = ({
                 const analytics = getSubmissionAnalytics(inspectSubmission);
                 return (
                   <div className="bg-surfaceMuted/60 border border-border p-3 rounded-2xl flex items-center space-x-3 col-span-2">
-                    <div className="w-9 h-9 rounded-2xl bg-amber-500/12 flex items-center justify-center text-amber-600 dark:text-amber-400">
+                    <div className="w-9 h-9 rounded-2xl -/15 flex items-center justify-center text-amber-600 dark:text-amber-400">
                       <Zap className="w-4 h-4" />
                     </div>
                     <div>
@@ -914,7 +915,7 @@ export const ExamManager: React.FC<TeacherDashboardProps> = ({
                                   <span className="font-bold text-foreground">Câu {qIdx}:</span>
                                   {studentAns ? (
                                     <span className={`px-2 py-0.5 rounded font-extrabold text-xs flex items-center space-x-1 ${
-                                      isCorrect ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35' : 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-500/35'
+                                      isCorrect ? '-/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35' : '-/15 text-rose-700 dark:text-rose-300 border border-rose-500/35'
                                     }`}>
                                       <span>Chọn {studentAns}</span>
                                       {isCorrect ? <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400 inline" /> : <XCircle className="w-3 h-3 text-rose-600 dark:text-rose-400 inline" />}
@@ -1032,7 +1033,7 @@ export const ExamManager: React.FC<TeacherDashboardProps> = ({
                                 <div className="flex items-center space-x-2">
                                   <span className="font-bold text-foreground">Câu {qIdx}:</span>
                                   <span className={`px-2 py-0.5 rounded font-mono font-bold text-xs flex items-center space-x-1 ${
-                                    isCorrect ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35' : 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-500/35'
+                                    isCorrect ? '-/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35' : '-/15 text-rose-700 dark:text-rose-300 border border-rose-500/35'
                                   }`}>
                                     <span>{studentAns || 'Bỏ trắng'}</span>
                                     {isCorrect ? <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400 inline" /> : <XCircle className="w-3 h-3 text-rose-600 dark:text-rose-400 inline" />}

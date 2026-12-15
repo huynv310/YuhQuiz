@@ -6,7 +6,7 @@ import { cropCanvas, stitchVertical } from '../lib/stitch';
 import { DIFFICULTY_LABELS } from '../constants/chapters';
 import { SUBJECT_PRESETS, GRADES } from '../constants/subjectPresets';
 import { parseHashtags } from '../utils/hashtags';
-import { Button, useToast } from './ui';
+import { Button, ThemedSelect, useToast } from './ui';
 
 interface Props {
   userId: string;
@@ -252,7 +252,7 @@ export const SnipperModal: React.FC<Props> = ({ userId, tagHints = [], onClose, 
           {/* Form */}
           <div className="overflow-auto p-4 space-y-3 text-sm">
             {stitchMode && pieces.length > 0 && (
-              <p className="text-amber-700 dark:text-amber-300 bg-amber-500/12 border border-amber-500/35 rounded-2xl p-2.5 text-xs">Đã có {pieces.length} vùng chờ ghép.</p>
+              <p className="text-amber-700 dark:text-amber-300 -/15 border border-amber-500/35 rounded-2xl p-2.5 text-xs">Đã có {pieces.length} vùng chờ ghép.</p>
             )}
             {previewUrl ? (
               <img src={previewUrl} alt="Xem trước câu hỏi" className="w-full border border-border rounded-2xl" />
@@ -260,48 +260,84 @@ export const SnipperModal: React.FC<Props> = ({ userId, tagHints = [], onClose, 
               <div className="h-24 border-2 border-dashed border-border rounded-2xl flex items-center justify-center text-mutedForeground/80 text-xs">Chưa có vùng cắt</div>
             )}
             <div className="grid grid-cols-2 gap-2">
-              <label className="block text-xs font-semibold text-mutedForeground">Môn
-                <select value={subject} onChange={e => setSubject(e.target.value)} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-sm font-normal">
-                  {Object.keys(SUBJECT_PRESETS).map(s => <option key={s}>{s}</option>)}
-                </select>
-              </label>
-              <label className="block text-xs font-semibold text-mutedForeground">Khối lớp *
-                <select value={grade} onChange={e => setGrade(e.target.value ? Number(e.target.value) : '')} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-sm font-normal">
-                  <option value="">— Chọn khối —</option>
-                  {GRADES.map(g => <option key={g} value={g}>Khối {g}</option>)}
-                </select>
-              </label>
+              <div>
+                <label className="block text-xs font-semibold text-mutedForeground mb-1">Môn</label>
+                <ThemedSelect
+                  size="sm"
+                  ariaLabel="Môn"
+                  value={subject}
+                  onChange={setSubject}
+                  options={Object.keys(SUBJECT_PRESETS).map((s) => ({ value: s, label: s }))}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-mutedForeground mb-1">Khối lớp *</label>
+                <ThemedSelect
+                  size="sm"
+                  ariaLabel="Khối lớp"
+                  value={grade === '' ? '' : String(grade)}
+                  onChange={(v) => setGrade(v ? Number(v) : '')}
+                  placeholder="— Chọn khối —"
+                  options={[
+                    { value: '', label: '— Chọn khối —' },
+                    ...GRADES.map((g) => ({ value: String(g), label: `Khối ${g}` })),
+                  ]}
+                />
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <label className="block text-xs font-semibold text-mutedForeground">Mức độ
-                <select value={difficulty} onChange={e => setDifficulty(Number(e.target.value))} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-sm font-normal">
-                  {[1, 2, 3, 4].map(d => <option key={d} value={d}>{DIFFICULTY_LABELS[d]}</option>)}
-                </select>
-              </label>
-              <label className="block text-xs font-semibold text-mutedForeground">Dạng câu
-                <select value={part} onChange={e => setPart(Number(e.target.value) as 1 | 2 | 3)} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-sm font-normal">
-                  <option value={1}>Phần I · 4 lựa chọn</option>
-                  <option value={2}>Phần II · Đúng/Sai</option>
-                  <option value={3}>Phần III · Trả lời ngắn</option>
-                </select>
-              </label>
+              <div>
+                <label className="block text-xs font-semibold text-mutedForeground mb-1">Mức độ</label>
+                <ThemedSelect
+                  size="sm"
+                  ariaLabel="Mức độ"
+                  value={String(difficulty)}
+                  onChange={(v) => setDifficulty(Number(v))}
+                  options={[1, 2, 3, 4].map((d) => ({ value: String(d), label: DIFFICULTY_LABELS[d] }))}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-mutedForeground mb-1">Dạng câu</label>
+                <ThemedSelect
+                  size="sm"
+                  ariaLabel="Dạng câu"
+                  value={String(part)}
+                  onChange={(v) => setPart(Number(v) as 1 | 2 | 3)}
+                  options={[
+                    { value: '1', label: 'Phần I · 4 lựa chọn' },
+                    { value: '2', label: 'Phần II · Đúng/Sai' },
+                    { value: '3', label: 'Phần III · Trả lời ngắn' },
+                  ]}
+                />
+              </div>
             </div>
             <div className="block text-xs font-semibold text-mutedForeground">
-              <span>Đáp án đúng</span>
+              <span className="block mb-1">Đáp án đúng</span>
               {part === 1 && (
-                <select value={correctKey} onChange={e => setCorrectKey(e.target.value)} className="mt-1 w-full bg-surfaceMuted/60 border border-border rounded-2xl px-2.5 py-2 text-sm font-normal">
-                  {['A', 'B', 'C', 'D'].map(k => <option key={k}>{k}</option>)}
-                </select>
+                <ThemedSelect
+                  size="sm"
+                  ariaLabel="Đáp án đúng Phần I"
+                  value={correctKey}
+                  onChange={setCorrectKey}
+                  options={['A', 'B', 'C', 'D'].map((k) => ({ value: k, label: k }))}
+                />
               )}
               {part === 2 && (
                 <div className="mt-1 grid grid-cols-4 gap-2">
                   {['a', 'b', 'c', 'd'].map((sub, i) => (
-                    <label key={sub} className="text-xs text-mutedForeground">Ý {sub}
-                      <select value={p2Key[i]} onChange={e => setP2Key(p2Key.slice(0, i) + e.target.value + p2Key.slice(i + 1))} className="w-full bg-surfaceMuted/60 border border-border rounded-2xl px-1.5 py-2 text-sm text-foreground">
-                        <option value="T">Đúng</option>
-                        <option value="F">Sai</option>
-                      </select>
-                    </label>
+                    <div key={sub}>
+                      <span className="text-xs text-mutedForeground block mb-1">Ý {sub}</span>
+                      <ThemedSelect
+                        size="sm"
+                        ariaLabel={`Ý ${sub}`}
+                        value={p2Key[i]}
+                        onChange={(v) => setP2Key(p2Key.slice(0, i) + v + p2Key.slice(i + 1))}
+                        options={[
+                          { value: 'T', label: 'Đúng' },
+                          { value: 'F', label: 'Sai' },
+                        ]}
+                      />
+                    </div>
                   ))}
                 </div>
               )}
@@ -356,7 +392,7 @@ export const SnipperModal: React.FC<Props> = ({ userId, tagHints = [], onClose, 
               <input type="checkbox" checked={practice} onChange={e => setPractice(e.target.checked)} />
               Cho phép học sinh luyện tập câu này (kèm đáp án và lời giải sau khi kiểm tra)
             </label>
-            {error && <p className="text-rose-600 dark:text-rose-400 text-xs font-medium bg-rose-500/12 border border-rose-500/35 rounded-2xl px-3 py-2">{error}</p>}
+            {error && <p className="text-rose-600 dark:text-rose-400 text-xs font-medium -/15 border border-rose-500/35 rounded-2xl px-3 py-2">{error}</p>}
             <Button onClick={save} loading={saving} className="w-full" leftIcon={!saving ? <Save className="w-4 h-4" /> : undefined}>
               {saving ? 'Đang lưu…' : 'Lưu vào Kho bài tập'}
             </Button>          </div>

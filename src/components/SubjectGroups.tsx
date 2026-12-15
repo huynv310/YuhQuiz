@@ -2,6 +2,7 @@ import React from 'react';
 import { Search, Hash, RotateCcw } from 'lucide-react';
 import { SUBJECT_PRESETS, GRADES } from '../constants/subjectPresets';
 import { canonicalSchoolName, normalizeSchoolKey } from '../lib/schools';
+import { ThemedSelect } from './ui/ThemedSelect';
 
 export interface ExamLike {
   id: string;
@@ -86,32 +87,30 @@ export const ExamSearchBar: React.FC<{
       />
     </label>
     {extraControls}
-    <select
-      aria-label="Lọc theo môn"
+    <ThemedSelect
+      pill
+      size="sm"
+      ariaLabel="Lọc theo môn"
       value={subject}
-      onChange={(e) => onSubject(e.target.value)}
-      className="field-pill w-auto min-w-[120px]"
-    >
-      <option value="all">Mọi môn</option>
-      {Object.keys(SUBJECT_PRESETS).map((s) => (
-        <option key={s} value={s}>
-          {s}
-        </option>
-      ))}
-    </select>
-    <select
-      aria-label="Lọc theo khối"
-      value={grade}
-      onChange={(e) => onGrade(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-      className="field-pill w-auto min-w-[112px]"
-    >
-      <option value="all">Mọi khối</option>
-      {GRADES.map((g) => (
-        <option key={g} value={g}>
-          Khối {g}
-        </option>
-      ))}
-    </select>
+      onChange={(v) => onSubject(v)}
+      options={[
+        { value: 'all', label: 'Mọi môn' },
+        ...Object.keys(SUBJECT_PRESETS).map((s) => ({ value: s, label: s })),
+      ]}
+      containerClassName="w-auto min-w-[128px]"
+    />
+    <ThemedSelect
+      pill
+      size="sm"
+      ariaLabel="Lọc theo khối"
+      value={String(grade)}
+      onChange={(v) => onGrade(v === 'all' ? 'all' : Number(v))}
+      options={[
+        { value: 'all', label: 'Mọi khối' },
+        ...GRADES.map((g) => ({ value: String(g), label: `Khối ${g}` })),
+      ]}
+      containerClassName="w-auto min-w-[118px]"
+    />
     {hasActiveFilters && onResetFilters && (
       <button
         type="button"

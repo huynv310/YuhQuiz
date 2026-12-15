@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Upload, LifeBuoy } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Exam } from '../../types/exam';
-import { Button, Dialog, useToast } from '../ui';
+import { Button, Dialog, ThemedSelect, useToast } from '../ui';
 
 interface Props {
   exam: Exam;
@@ -205,14 +205,19 @@ export const RescueImportModal: React.FC<Props> = ({ exam, onClose, onDone }) =>
                     </td>
                     <td className="px-3">
                       {r.error ? <span className="text-rose-600 dark:text-rose-400 text-xs">{r.error}</span> : (
-                        <select
+                        <ThemedSelect
+                          size="sm"
+                          searchable={students.length > 8}
+                          ariaLabel="Chọn học sinh"
                           value={r.studentId}
-                          onChange={e => setStudent(i, e.target.value)}
-                          className="border border-border rounded-2xl px-2.5 py-1.5 max-w-[220px] text-xs bg-surface"
-                        >
-                          <option value="">— chọn học sinh —</option>
-                          {students.map(s => <option key={s.id + s.className} value={s.id}>{s.name} ({s.className})</option>)}
-                        </select>
+                          onChange={(v) => setStudent(i, v)}
+                          placeholder="— chọn học sinh —"
+                          options={[
+                            { value: '', label: '— chọn học sinh —' },
+                            ...students.map((s) => ({ value: s.id, label: `${s.name} (${s.className})` })),
+                          ]}
+                          containerClassName="min-w-[180px] max-w-[240px]"
+                        />
                       )}
                     </td>
                     <td className={`px-3 text-xs ${r.result?.startsWith('✓') ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : r.fraud ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-rose-600 dark:text-rose-400'}`}>

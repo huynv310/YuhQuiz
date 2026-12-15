@@ -170,22 +170,34 @@ export default function LandingPage({
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         gsap.utils.toArray<HTMLElement>('.lp-reveal').forEach((el) => {
-          gsap.from(el, {
-            opacity: 0,
-            y: 22,
-            duration: 0.55,
+          gsap.fromTo(
+            el,
+            { opacity: 0, y: 18 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.45,
+              ease: 'power2.out',
+              immediateRender: false,
+              clearProps: 'opacity,transform',
+              scrollTrigger: { trigger: el, start: 'top 95%', once: true },
+            }
+          );
+        });
+        gsap.fromTo(
+          '.lp-format',
+          { opacity: 0, y: 18 },
+          {
+            opacity: 1,
+            y: 0,
+            stagger: 0.08,
+            duration: 0.45,
             ease: 'power2.out',
-            scrollTrigger: { trigger: el, start: 'top 90%' },
-          });
-        });
-        gsap.from('.lp-format', {
-          opacity: 0,
-          y: 22,
-          stagger: 0.1,
-          duration: 0.55,
-          ease: 'power2.out',
-          scrollTrigger: { trigger: '.lp-formats', start: 'top 86%' },
-        });
+            immediateRender: false,
+            clearProps: 'opacity,transform',
+            scrollTrigger: { trigger: '.lp-formats', start: 'top 95%', once: true },
+          }
+        );
       });
 
       mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
@@ -440,7 +452,7 @@ export default function LandingPage({
             >
               <div>
                 <FormatVignette no={f.no} />
-                <div className="px-3.5 pt-5 pb-3">
+                <div className="px-3.5 pt-5 pb-4">
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary-light text-primary border border-border mb-2.5">
                     {f.tag}
                   </span>
@@ -449,12 +461,6 @@ export default function LandingPage({
                   </h3>
                   <p className="text-sm text-mutedForeground leading-relaxed">{f.desc}</p>
                 </div>
-              </div>
-              <div className="px-3.5 pb-3 pt-2 flex items-center justify-end">
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent whitespace-nowrap transition-transform duration-200 group-hover:translate-x-1">
-                  <span>Chi tiết phần {f.no}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </span>
               </div>
             </div>
           ))}

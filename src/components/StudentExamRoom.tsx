@@ -635,7 +635,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
           {/* CẢNH BÁO RỜI TAB (CHỈ BẬT KHI ĐANG THI, TẮT HOÀN TOÀN KHI ĐÃ NỘP BÀI) */}
           {!isSubmitted ? (
             cheatCount > 0 && (
-              <div className="hidden md:flex items-center space-x-1 bg-amber-500/12 text-amber-800 dark:text-amber-300 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-amber-500/35">
+              <div className="hidden md:flex items-center space-x-1 -/15 text-amber-800 dark:text-amber-300 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-amber-500/35">
                 <AlertTriangle className="w-3 h-3 text-amber-500" />
                 <span>Rời tab: {cheatCount}</span>
               </div>
@@ -650,7 +650,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
           {!isSubmitted ? (
             <div className={`flex items-center space-x-1 px-2.5 md:px-3.5 py-1.5 rounded-full font-mono font-bold text-xs md:text-sm tabular-nums ${
               timeLeft < 300 
-                ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border border-rose-500/35 animate-pulse' 
+                ? '-/15 text-rose-600 dark:text-rose-400 border border-rose-500/35 animate-pulse' 
                 : 'bg-surfaceMuted text-foreground'
             }`}>
               <Clock className="w-3.5 h-3.5 text-mutedForeground" />
@@ -689,7 +689,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
 
       {/* NỘP TỰ ĐỘNG LỖI: ĐANG TỰ THỬ LẠI (chưa cần hành động của học sinh) */}
       {retryStatus && !isSubmitted && (
-        <div className="bg-amber-500/12 border-b border-amber-500/35 px-4 py-2 flex items-center space-x-2 text-amber-700 dark:text-amber-300 text-xs sm:text-sm font-bold z-20">
+        <div className="-/15 border-b border-amber-500/35 px-4 py-2 flex items-center space-x-2 text-amber-700 dark:text-amber-300 text-xs sm:text-sm font-bold z-20">
           <RefreshCw className="w-4 h-4 animate-spin" />
           <span>{retryStatus}</span>
         </div>
@@ -697,7 +697,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
 
       {/* CẢNH BÁO VI PHẠM: chỉ đe dọa, không tự nộp bài (xem giải thích ở khai báo state) */}
       {cheatWarningMsg && !isSubmitted && (
-        <div className={`border-b px-4 py-2 flex items-center space-x-2 text-xs sm:text-sm font-bold z-20 ${violationCountRef.current >= 10 ? 'bg-rose-500/12 border-rose-500/35 text-rose-700 dark:text-rose-300' : 'bg-amber-500/12 border-amber-500/35 text-amber-700 dark:text-amber-300'}`}>
+        <div className={`border-b px-4 py-2 flex items-center space-x-2 text-xs sm:text-sm font-bold z-20 ${violationCountRef.current >= 10 ? '-/15 border-rose-500/35 text-rose-700 dark:text-rose-300' : '-/15 border-amber-500/35 text-amber-700 dark:text-amber-300'}`}>
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           <span>{cheatWarningMsg}</span>
         </div>
@@ -705,7 +705,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
 
       {/* HIỂN THỊ CẢNH BÁO MẤT MẠNG VÀ NÚT TẢI FILE CỨU HỘ */}
       {networkError && !isSubmitted && (
-        <div className="bg-rose-500/12 border-b border-rose-500/35 px-4 py-2 flex flex-wrap items-center justify-between z-20">
+        <div className="-/15 border-b border-rose-500/35 px-4 py-2 flex flex-wrap items-center justify-between z-20">
           <div className="flex items-center space-x-2 text-rose-700 dark:text-rose-300 text-xs sm:text-sm font-bold">
             <AlertTriangle className="w-4 h-4" />
             <span>Mất kết nối! Không thể nộp bài lên máy chủ.</span>
@@ -944,8 +944,8 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                         const val = answers?.part_2?.[currentQMeta.subIndex]?.[sub];
                         const isCurrent = activePart2Sub === sub;
                         let badgeStyle = 'bg-surfaceMuted text-mutedForeground border-border';
-                        if (val === true) badgeStyle = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/45 font-bold';
-                        else if (val === false) badgeStyle = 'bg-rose-500/15 text-rose-700 dark:text-rose-300 dark:text-rose-300 border-rose-500/45 font-bold';
+                        if (val === true) badgeStyle = 'bg-emerald-500/15 text-emerald-700  border-emerald-500/45 font-bold';
+                        else if (val === false) badgeStyle = 'bg-rose-500/15 text-rose-700  border-rose-500/45 font-bold';
 
                         return (
                           <button
@@ -1001,7 +1001,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                         className={`h-9 px-4 rounded-full font-bold text-xs transition-all active:scale-90 flex items-center justify-center space-x-1 ${
                           answers?.part_2?.[currentQMeta.subIndex]?.[activePart2Sub] === false
                             ? 'bg-rose-500 text-white shadow-sm ring-2 ring-rose-200'
-                            : 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-500/35 hover:bg-rose-500/22'
+                            : '-/15 text-rose-700 dark:text-rose-300 border border-rose-500/35 hover:-/20'
                         }`}
                       >
                         <span>Sai</span>
@@ -1072,14 +1072,14 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
           const sd = result?.score_details;
           const ak = result?.answer_keys;
           const tf = (b: any) => (b === true ? 'Đ' : b === false ? 'S' : '-');
-          const ok = (v: any) => (v ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/45' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 dark:text-rose-300 border-rose-500/45');
+          const ok = (v: any) => (v ? 'bg-emerald-500/15 text-emerald-700  border-emerald-500/45' : 'bg-rose-500/15 text-rose-700  border-rose-500/45');
           return (
             <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--yq-bar-glass)] backdrop-blur-md border-t border-border px-3 py-2 shadow-2xl">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center space-x-1 flex-shrink-0">
                   <button type="button" onClick={() => setActiveMobileQuestion(prev => Math.max(1, prev - 1))} disabled={activeMobileQuestion <= 1}
                     className="w-8 h-8 rounded-xl bg-surfaceMuted flex items-center justify-center text-mutedForeground disabled:opacity-30" title="Câu trước"><ChevronLeft className="w-4 h-4" /></button>
-                  <div onClick={() => setIsMobileGridOpen(true)} className="px-2.5 py-1 rounded-xl bg-emerald-500/12 border border-emerald-500/35 text-center cursor-pointer">
+                  <div onClick={() => setIsMobileGridOpen(true)} className="px-2.5 py-1 rounded-xl -/15 border border-emerald-500/35 text-center cursor-pointer">
                     <span className="text-[10px] text-primary-dark block font-extrabold uppercase -mb-0.5">{currentQMeta.partTitle}</span>
                     <span className="text-xs font-black text-foreground">Câu {q}</span>
                   </div>
@@ -1185,7 +1185,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                               setIsMobileGridOpen(false);
                             }}
                             className={`p-1.5 rounded-xl border text-center font-bold text-xs transition-all ${
-                              answeredCount === 4 ? 'bg-primary text-primary-ink border-primary' : answeredCount > 0 ? 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/45' : 'bg-surfaceMuted/60 border-border text-mutedForeground'
+                              answeredCount === 4 ? 'bg-primary text-primary-ink border-primary' : answeredCount > 0 ? '-/15 text-amber-800 dark:text-amber-300 border-amber-500/45' : 'bg-surfaceMuted/60 border-border text-mutedForeground'
                             } ${isActive ? 'ring-2 ring-emerald-400' : ''}`}
                           >
                             <span className="block text-[9px] opacity-75">C{q}</span>
@@ -1293,12 +1293,12 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                     let pillCls = 'bg-surfaceMuted/60 text-mutedForeground border-border hover:border-primary';
                     if (isSubmitted && item.reviewCorrect !== null) {
                       pillCls = item.reviewCorrect
-                        ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/45'
-                        : 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/45';
+                        ? '-/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/45'
+                        : '-/15 text-rose-700 dark:text-rose-300 border-rose-500/45';
                     } else if (item.status === 'answered') {
                       pillCls = 'bg-primary text-primary-ink border-primary';
                     } else if (item.status === 'partial') {
-                      pillCls = 'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/45';
+                      pillCls = '-/15 text-amber-800 dark:text-amber-300 border-amber-500/45';
                     }
 
                     return (
@@ -1450,7 +1450,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                                 )}
 
                                 {isSubmitted && (
-                                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 whitespace-nowrap flex-shrink-0">
+                                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full -/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 whitespace-nowrap flex-shrink-0">
                                     ĐS: {correctVal === true ? 'Đúng' : correctVal === false ? 'Sai' : '--'}
                                   </span>
                                 )}
@@ -1467,7 +1467,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                                     className={`min-w-[55px] sm:min-w-[65px] h-8 sm:h-9 text-xs sm:text-sm font-bold rounded-full transition-all active:scale-95 flex items-center justify-center space-x-1 whitespace-nowrap flex-shrink-0 ${
                                       val === true 
                                         ? (isSubmitted && !isCorrect ? 'bg-rose-500 text-white' : 'bg-primary text-primary-ink shadow-sm ring-2 ring-accent/35')
-                                        : (isSubmitted && correctVal === true ? 'border-2 border-emerald-600 text-emerald-700 dark:text-emerald-300 bg-emerald-500/12 font-bold' : 'text-mutedForeground hover:text-foreground hover:bg-surface')
+                                        : (isSubmitted && correctVal === true ? 'border-2 border-emerald-600 text-emerald-700 dark:text-emerald-300 -/15 font-bold' : 'text-mutedForeground hover:text-foreground hover:bg-surface')
                                     }`}
                                   >
                                     <span>Đúng</span>
@@ -1481,7 +1481,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                                     className={`min-w-[55px] sm:min-w-[65px] h-8 sm:h-9 text-xs sm:text-sm font-bold rounded-full transition-all active:scale-95 flex items-center justify-center space-x-1 whitespace-nowrap flex-shrink-0 ${
                                       val === false 
                                         ? (isSubmitted && !isCorrect ? 'bg-rose-500 text-white' : 'bg-primary text-primary-ink shadow-sm ring-2 ring-accent/35')
-                                        : (isSubmitted && correctVal === false ? 'border-2 border-rose-500 text-rose-600 dark:text-rose-400 bg-rose-500/12 font-bold' : 'text-mutedForeground hover:text-foreground hover:bg-surface')
+                                        : (isSubmitted && correctVal === false ? 'border-2 border-rose-500 text-rose-600 dark:text-rose-400 -/15 font-bold' : 'text-mutedForeground hover:text-foreground hover:bg-surface')
                                     }`}
                                   >
                                     <span>Sai</span>
@@ -1541,7 +1541,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
                               onChange={(e) => updateAnswer('part_3', qIdx, e.target.value)}
                               className={`w-full text-xs md:text-sm px-3 py-2 rounded-2xl border font-mono text-center tracking-widest transition-all focus:outline-none ${
                                 isSubmitted 
-                                  ? (qDetail?.is_correct ? 'border-emerald-400 bg-emerald-500/12 font-bold' : 'border-rose-500/45 bg-rose-500/12')
+                                  ? (qDetail?.is_correct ? 'border-emerald-400 -/15 font-bold' : 'border-rose-500/45 -/15')
                                   : 'border-border focus:border-primary bg-surface'
                               }`}
                             />
@@ -1614,7 +1614,7 @@ export const StudentExamRoom: React.FC<StudentExamRoomProps> = ({
             </p>
           ) : (
             <>
-              <p className="text-amber-700 dark:text-amber-300 bg-amber-500/12 border border-amber-500/35 rounded-2xl px-3.5 py-2.5 text-xs font-medium">
+              <p className="text-amber-700 dark:text-amber-300 -/15 border border-amber-500/35 rounded-2xl px-3.5 py-2.5 text-xs font-medium">
                 Còn <b>{unansweredQuestions.length}/{totalQuestions}</b> câu chưa hoàn thành. Bấm vào số câu bên dưới để quay lại làm nốt:
               </p>
               <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pt-1">

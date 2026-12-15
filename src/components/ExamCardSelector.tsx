@@ -75,7 +75,7 @@ export const ExamCardSelector: React.FC<ExamCardSelectorProps> = ({
                     <span className="whitespace-nowrap">Bài tập lớp</span>
                   </span>
                 ) : (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/12 text-primary-dark border border-emerald-500/35 flex items-center space-x-0.5 whitespace-nowrap flex-shrink-0">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full -/15 text-primary-dark border border-emerald-500/35 flex items-center space-x-0.5 whitespace-nowrap flex-shrink-0">
                     <Globe className="w-2.5 h-2.5 inline mr-0.5 flex-shrink-0" />
                     <span className="whitespace-nowrap">Công khai</span>
                   </span>
@@ -100,17 +100,17 @@ export const ExamCardSelector: React.FC<ExamCardSelectorProps> = ({
 
               <div>
                 {isNotStarted ? (
-                  <span className="inline-flex items-center space-x-1 text-amber-800 dark:text-amber-300 bg-amber-500/12 px-2 py-0.5 rounded-full font-bold text-[10px] border border-amber-500/35">
+                  <span className="inline-flex items-center space-x-1 text-amber-800 dark:text-amber-300 -/15 px-2 py-0.5 rounded-full font-bold text-[10px] border border-amber-500/35">
                     <Lock className="w-2.5 h-2.5" />
                     <span>Mở: {formatDateTime(ex.start_at)}</span>
                   </span>
                 ) : isExpired ? (
-                  <span className="inline-flex items-center space-x-1 text-rose-700 dark:text-rose-300 bg-rose-500/12 px-2 py-0.5 rounded-full font-bold text-[10px] border border-rose-500/35">
+                  <span className="inline-flex items-center space-x-1 text-rose-700 dark:text-rose-300 -/15 px-2 py-0.5 rounded-full font-bold text-[10px] border border-rose-500/35">
                     <AlertCircle className="w-2.5 h-2.5" />
                     <span>Đã đóng: {formatDateTime(ex.end_at)}</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center space-x-1 text-primary-dark bg-emerald-500/12 px-2 py-0.5 rounded-full font-bold text-[10px] border border-emerald-500/35">
+                  <span className="inline-flex items-center space-x-1 text-primary-dark -/15 px-2 py-0.5 rounded-full font-bold text-[10px] border border-emerald-500/35">
                     <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                     <span>Đang mở</span>
                   </span>

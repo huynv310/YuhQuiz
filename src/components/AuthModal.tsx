@@ -6,7 +6,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { signInWithPassword } from '../lib/session';
 import { SchoolCombobox } from './SchoolCombobox';
-import { canonicalSchoolName } from '../lib/schools';
+import { canonicalSchoolName, isVerifiedSchoolInProvince } from '../lib/schools';
 import { useConsent } from './ConsentProvider';
 import { LegalConsentCheckbox } from './LegalConsentCheckbox';
 
@@ -30,7 +30,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [dob, setDob] = useState('');
+  const [province, setProvince] = useState('');
   const [school, setSchool] = useState('');
+  const [schoolId, setSchoolId] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -73,8 +75,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       return false;
     }
 
-    if (!school.trim()) {
-      setErrorMsg('Vui lòng nhập tên trường học.');
+    if (!province.trim() || !school.trim()) {
+      setErrorMsg('Vui lòng chọn Tỉnh/Thành phố và Trường học từ danh sách có sẵn.');
       return false;
     }
 
@@ -115,6 +117,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     if (isSignUp) {
       if (!validateForm()) return;
+      const validSchool = await isVerifiedSchoolInProvince(province, school);
+      if (!validSchool) {
+        setErrorMsg('Chỉ được chọn trường học có sẵn theo Tỉnh/Thành phố.');
+        return;
+      }
       setIsLoading(true);
 
       try {
@@ -138,7 +145,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             data: {
               full_name: fullName.trim(),
               phone: phone.trim(),
+              province: province.trim(),
               school: canonicalSchoolName(school.trim()),
+              school_id: schoolId || undefined,
               dob: dob,
               role: role,
               user_code: userCode,
@@ -335,31 +344,37 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="font-semibold text-mutedForeground block mb-1">Ngày sinh *</label>
-                    <div className="relative">
-                      <Calendar className="w-4 h-4 text-mutedForeground absolute left-3 top-2.5" />
-                      <input
-                        type="date"
-                        required
-                        value={dob}
-                        onChange={(e) => setDob(e.target.value)}
-                        className="field pl-9 pr-3 py-2 text-xs"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="font-semibold text-mutedForeground block mb-1">Trường học *</label>
-                    <SchoolCombobox
-                      value={school}
-                      onChange={(name) => setSchool(name)}
+                <div>
+                  <label className="font-semibold text-mutedForeground block mb-1">Ngày sinh *</label>
+                  <div className="relative">
+                    <Calendar className="w-4 h-4 text-mutedForeground absolute left-3 top-2.5" />
+                    <input
+                      type="date"
                       required
-                      placeholder="VD: THPT Chuyên Hà Nội - Amsterdam"
-                      ariaLabel="Trường học"
+                      value={dob}
+                      onChange={(e) => setDob(e.target.value)}
+                      className="field pl-9 pr-3 py-2 text-xs"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="font-semibold text-mutedForeground block mb-1">Tỉnh/Thành &amp; Trường học *</label>
+                  <SchoolCombobox
+                    province={province}
+                    onProvinceChange={setProvince}
+                    value={school}
+                    schoolId={schoolId}
+                    size="sm"
+                    onChange={(name, id, prov) => {
+                      setSchool(name);
+                      setSchoolId(id);
+                      if (prov !== undefined) setProvince(prov);
+                    }}
+                    required
+                    placeholder="Chọn trường học…"
+                    ariaLabel="Trường học"
+                  />
                 </div>
               </>
             )}

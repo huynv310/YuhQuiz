@@ -220,7 +220,8 @@ check('user_code: HS + 6 ký tự', await as(S,'authenticated',`select user_code
 check('user_code: client không sửa được', await as(S,'authenticated',`update profiles set user_code='HSAAAAAA' where id='${S}' returning user_code`), v => v[0]?.user_code !== 'HSAAAAAA');
 check('question bank: author can edit own', await as(T,'authenticated',`update question_bank set grade=10 where author_id='${T}' returning grade`), v => v[0]?.grade === 10);
 check('question bank: others cannot edit', await as(S,'authenticated',`update question_bank set grade=9 returning id`), empty);
-check('profile: tự sửa tên/trường/khối', await as(S,'authenticated',`update profiles set full_name='HS Mới', school='THPT A', grade=11 where id='${S}' returning full_name, grade`), v => v[0]?.full_name === 'HS Mới' && v[0]?.grade === 11);
+check('profile: tự sửa tên/trường/khối', await as(S,'authenticated',`update profiles set full_name='HS Mới', school='THPT Chu Văn An', grade=11 where id='${S}' returning full_name, grade`), v => v[0]?.full_name === 'HS Mới' && v[0]?.grade === 11);
+check('profile: từ chối tên trường tự do không có trong danh mục', await as(S,'authenticated',`update profiles set school='kjxkhx' where id='${S}'`), denied);
 check('profile: không đổi được email', await as(S,'authenticated',`update profiles set email='x@y.com' where id='${S}'`), denied);
 check('profile: không sửa hồ sơ người khác', await as(S,'authenticated',`update profiles set full_name='hack' where id='${T}' returning id`), empty);
 check('question bank: grade 13 rejected', await as(T,'authenticated',`insert into question_bank(author_id,grade,difficulty,part,content_image_url,correct_key) values('${T}',13,1,1,'x','A')`), denied);
@@ -370,20 +371,21 @@ check('rl: per-key row cap (spam ≤ 50)', await (async()=>{ const K3='c'.repeat
   await db.exec('reset role');
   await db.exec(`insert into auth.users(id,email,raw_user_meta_data) values ('${S3}','s3@x.com','{"phone":"0908","role":"student","full_name":"HS3"}');`);
   const sch1Res = await as(T2, 'authenticated', `select (public.resolve_or_create_school('  THPT  Tam Đảo 2 ')).id as id`);
-  const sch2Res = await as(S2, 'authenticated', `select (public.resolve_or_create_school('THPT Kim Ngọc')).id as id`);
+  const sch2Res = await as(S2, 'authenticated', `select (public.resolve_or_create_school('THPT Kim Ngọc', 'Tỉnh Phú Thọ')).id as id`);
   const sch1Id = sch1Res?.[0]?.id;
   const sch2Id = sch2Res?.[0]?.id;
   check('schools: normalized lookup returns id', sch1Id && sch2Id && sch1Id !== sch2Id, Boolean);
-  const schDupRes = await as(S3, 'authenticated', `select (public.resolve_or_create_school('thpt tam dao 2')).id as id`);
+  const schDupRes = await as(S3, 'authenticated', `select (public.resolve_or_create_school('thpt tam dao ii', 'Tỉnh Phú Thọ')).id as id`);
   check('schools: accent/case-folded duplicate resolves same school_id', schDupRes?.[0]?.id === sch1Id, Boolean);
+  check('schools: unverified arbitrary school rejected', await as(S3, 'authenticated', `select public.resolve_or_create_school('Trường Tự Chế XYZ')`), denied);
 
   await as(S3, 'authenticated', `update profiles set school_id='${sch1Id}' where id='${S3}'`);
   await as(S2, 'authenticated', `update profiles set school_id='${sch2Id}' where id='${S2}'`);
   const EX_SCH = '88888888-8888-8888-8888-888888888882';
   await as(T2, 'authenticated', `insert into exams(id,title,grade,duration_minutes,visibility,school_id,config) values('${EX_SCH}','De Truong 1',12,45,'school','${sch1Id}','{}')`);
   check('school exam: same-school student S3 sees it in public_exams',
-    await as(S3, 'authenticated', `select id, visibility, school_name from public_exams where id='${EX_SCH}'`),
-    v => Array.isArray(v) && v.length === 1 && v[0].visibility === 'school' && v[0].school_name === 'THPT Tam Đảo 2');
+    await as(S3, 'authenticated', `select id, visibility, school_name, school_province from public_exams where id='${EX_SCH}'`),
+    v => Array.isArray(v) && v.length === 1 && v[0].visibility === 'school' && v[0].school_name === 'THPT Tam Đảo II' && v[0].school_province === 'Tỉnh Phú Thọ');
   check('school exam: different-school student S2 cannot see it in public_exams',
     await as(S2, 'authenticated', `select id from public_exams where id='${EX_SCH}'`),
     empty);

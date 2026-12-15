@@ -32,6 +32,7 @@
   --yq-surface-glass: rgba(255, 252, 248, 0.84);
   --yq-bar-glass: rgba(255, 252, 248, 0.88);
   --yq-surface-muted: #EDE5DB;
+  --yq-surface-hover: #EDE5DB;
   --yq-surface-soft: #E6F5F2;
   --yq-border: #D9E5E4;
   --yq-border-strong: #C2D4D2;
@@ -117,6 +118,7 @@
   --yq-surface-glass: rgba(23, 59, 61, 0.82);
   --yq-bar-glass: rgba(21, 30, 29, 0.86);
   --yq-surface-muted: #212D2B;
+  --yq-surface-hover: #1E494B;
   --yq-surface-soft: #245756;
   --yq-border: #2F5F5E;
   --yq-border-strong: #3C6060;

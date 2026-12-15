@@ -103,7 +103,7 @@ export const QuestionBank: React.FC<Props> = ({ currentUser }) => {
           <option value={0}>Mọi khối</option>
           {GRADES.map(g => <option key={g} value={g}>Khối {g}</option>)}
         </Select>
-        <Select pill aria-label="Lọc chủ đề" value={tagFilter} onChange={e => setTagFilter(e.target.value)}>
+        <Select pill searchable aria-label="Lọc chủ đề" value={tagFilter} onChange={e => setTagFilter(e.target.value)}>
           <option value="">Mọi chủ đề</option>
           {tags.map(c => <option key={c} value={c}>#{c}</option>)}
         </Select>

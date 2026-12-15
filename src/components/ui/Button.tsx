@@ -13,11 +13,12 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-primary-ink hover:bg-primary-dark border border-transparent',
-  secondary: 'bg-surface text-foreground border border-border hover:bg-surfaceMuted',
-  soft: 'bg-primary-light text-primary border border-border hover:border-accent',
-  ghost: 'bg-transparent text-mutedForeground border border-transparent hover:bg-surfaceMuted hover:text-foreground',
-  danger: 'bg-destructive text-white border border-transparent hover:opacity-90',
+  primary:
+    'bg-primary text-primary-ink hover:bg-primary-dark border border-transparent disabled:bg-surfaceMuted disabled:text-mutedForeground disabled:border-border disabled:opacity-100',
+  secondary: 'bg-surface text-foreground border border-border hover:bg-[var(--yq-surface-hover)] disabled:opacity-60',
+  soft: 'bg-primary-light text-primary border border-border hover:border-accent disabled:opacity-60',
+  ghost: 'bg-transparent text-mutedForeground border border-transparent hover:bg-[var(--yq-surface-hover)] hover:text-foreground disabled:opacity-55',
+  danger: 'bg-destructive text-white border border-transparent hover:opacity-90 disabled:opacity-60',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

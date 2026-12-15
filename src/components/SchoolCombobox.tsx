@@ -1,171 +1,199 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { School, Check, ChevronDown, Plus } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { MapPin, School } from 'lucide-react';
 import { SchoolItem } from '../types/exam';
-import { canonicalSchoolName, fetchSchools, normalizeSchoolKey } from '../lib/schools';
+import {
+  canonicalSchoolName,
+  fetchSchools,
+  findProvinceForSchool,
+  getProvinces,
+  getSchoolsByProvince,
+  normalizeSchoolKey,
+} from '../lib/schools';
+import { ThemedSelect, ThemedSelectOption } from './ui/ThemedSelect';
 
-interface SchoolComboboxProps {
+export interface SchoolComboboxProps {
   value: string;
   schoolId?: string | null;
-  onChange: (name: string, schoolId: string | null) => void;
+  province?: string;
+  onProvinceChange?: (province: string) => void;
+  onChange: (name: string, schoolId: string | null, province?: string) => void;
   placeholder?: string;
   required?: boolean;
   disabled?: boolean;
   allowAllOption?: boolean;
   allLabel?: string;
   pill?: boolean;
+  size?: 'sm' | 'md';
+  layout?: 'row' | 'stack';
   className?: string;
   ariaLabel?: string;
 }
 
 /**
- * Ô chọn Trường học có tìm kiếm và gợi ý chuẩn hóa, thay thế ô text tự do để tránh phân mảnh tên trường.
+ * Bộ chọn 2 bước bắt buộc: Tỉnh/Thành phố (34 tỉnh/thành mới + Khối ĐH/Khác) -> Trường học chuẩn.
+ * Không cho phép tự gõ tạo tên trường tự do.
  */
-export const SchoolCombobox: React.FC<SchoolComboboxProps> = ({
+export const ProvinceSchoolPicker: React.FC<SchoolComboboxProps> = ({
   value,
   schoolId = null,
+  province: controlledProvince,
+  onProvinceChange,
   onChange,
-  placeholder = 'Chọn hoặc nhập tên trường...',
-  required = false,
+  placeholder = 'Chọn trường học…',
   disabled = false,
   allowAllOption = false,
-  allLabel = 'Mọi trường',
+  allLabel = 'Mọi trường trong tỉnh',
   pill = false,
+  size = 'md',
+  layout = 'row',
   className = '',
   ariaLabel = 'Trường học',
 }) => {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState(value);
-  const [items, setItems] = useState<SchoolItem[]>([]);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const provinces = useMemo(() => getProvinces(), []);
+  const canonicalValue = canonicalSchoolName(value);
 
-  useEffect(() => {
-    setQuery(value);
-  }, [value]);
+  const [internalProvince, setInternalProvince] = useState(controlledProvince || '');
+  const activeProvince = controlledProvince !== undefined ? controlledProvince : internalProvince;
 
+  const [schoolNames, setSchoolNames] = useState<string[]>([]);
+  const [dbItems, setDbItems] = useState<SchoolItem[]>([]);
+
+  // Tự động suy luận Tỉnh/Thành từ tên trường hiện có nếu caller chưa truyền province
   useEffect(() => {
+    if (controlledProvince !== undefined) return;
+    if (!canonicalValue) return;
     let alive = true;
-    if (!open) return;
-    const t = setTimeout(async () => {
-      const list = await fetchSchools(query === allLabel ? '' : query);
-      if (alive) setItems(list);
-    }, 120);
+    findProvinceForSchool(canonicalValue).then((found) => {
+      if (alive && found) {
+        setInternalProvince((prev) => prev || found);
+      }
+    });
     return () => {
       alive = false;
-      clearTimeout(t);
     };
-  }, [open, query, allLabel]);
+  }, [canonicalValue, controlledProvince]);
 
+  // Nạp danh sách trường thuộc tỉnh đã chọn (ưu tiên catalog tức thì + đồng bộ ID từ DB)
   useEffect(() => {
-    const onDocClick = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        setOpen(false);
-        const canonical = canonicalSchoolName(query);
-        if (canonical && canonical !== value) {
-          onChange(canonical, schoolId ?? null);
-        }
-      }
+    let alive = true;
+    if (!activeProvince) {
+      setSchoolNames([]);
+      setDbItems([]);
+      return;
+    }
+
+    getSchoolsByProvince(activeProvince).then((names) => {
+      if (alive) setSchoolNames(names);
+    });
+    fetchSchools('', activeProvince).then((rows) => {
+      if (alive) setDbItems(rows);
+    });
+
+    return () => {
+      alive = false;
     };
-    document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
-  }, [query, value, schoolId, onChange]);
+  }, [activeProvince]);
 
-  const queryKey = normalizeSchoolKey(query);
-  const hasExactMatch = items.some((it) => normalizeSchoolKey(it.name) === queryKey);
-  const canonicalInput = canonicalSchoolName(query);
+  const dbIdMap = useMemo(() => {
+    const map = new Map<string, { id: string; name: string }>();
+    for (const row of dbItems) {
+      if (!row.id || row.id.startsWith('local-') || row.id.startsWith('cat-')) continue;
+      map.set(normalizeSchoolKey(row.name), { id: row.id, name: row.name });
+    }
+    return map;
+  }, [dbItems]);
 
-  const pick = (name: string, id: string | null) => {
-    setQuery(name);
-    onChange(name, id);
-    setOpen(false);
+  const provinceOptions: ThemedSelectOption[] = useMemo(() => {
+    const base = provinces.map((p) => ({ value: p, label: p }));
+    return allowAllOption ? [{ value: '', label: 'Mọi tỉnh/thành' }, ...base] : base;
+  }, [provinces, allowAllOption]);
+
+  const schoolOptions: ThemedSelectOption[] = useMemo(() => {
+    if (!activeProvince) return [];
+    const seen = new Set<string>();
+    const list: ThemedSelectOption[] = [];
+    if (allowAllOption) {
+      list.push({ value: '', label: allLabel });
+    }
+    for (const name of schoolNames) {
+      const k = normalizeSchoolKey(name);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      list.push({ value: name, label: name });
+    }
+    // Bổ sung các trường DB verified thuộc tỉnh nếu catalog chưa có
+    for (const row of dbItems) {
+      const k = normalizeSchoolKey(row.name);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      list.push({ value: row.name, label: row.name });
+    }
+    return list;
+  }, [activeProvince, allowAllOption, allLabel, schoolNames, dbItems]);
+
+  const matchedSchoolValue = useMemo(() => {
+    if (!canonicalValue || !activeProvince) return '';
+    const key = normalizeSchoolKey(canonicalValue);
+    const hit = schoolOptions.find((o) => o.value && normalizeSchoolKey(o.value) === key);
+    return hit ? hit.value : '';
+  }, [canonicalValue, activeProvince, schoolOptions]);
+
+  const handleProvinceSelect = (nextProv: string) => {
+    if (controlledProvince === undefined) {
+      setInternalProvince(nextProv);
+    }
+    onProvinceChange?.(nextProv);
+    onChange('', null, nextProv);
+  };
+
+  const handleSchoolSelect = (nextName: string) => {
+    if (!nextName) {
+      onChange('', null, activeProvince);
+      return;
+    }
+    const dbHit = dbIdMap.get(normalizeSchoolKey(nextName));
+    onChange(dbHit?.name || nextName, dbHit?.id || (schoolId && !schoolId.startsWith('local-') && !schoolId.startsWith('cat-') ? schoolId : null), activeProvince);
   };
 
   return (
-    <div ref={wrapRef} className={`relative ${className}`}>
-      <div className="relative">
-        <School className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        <input
-          type="text"
-          role="combobox"
-          aria-expanded={open}
-          aria-label={ariaLabel}
-          required={required}
-          disabled={disabled}
-          value={query}
-          placeholder={allowAllOption ? allLabel : placeholder}
-          onFocus={() => setOpen(true)}
-          onChange={(e) => {
-            const v = e.target.value;
-            setQuery(v);
-            onChange(v, null);
-            setOpen(true);
-          }}
-          className={`${pill ? 'field-pill' : 'field'} pl-9 pr-8`}
-        />
-        <button
-          type="button"
-          tabIndex={-1}
-          disabled={disabled}
-          aria-label="Mở danh sách trường"
-          onClick={() => setOpen((v) => !v)}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
-        >
-          <ChevronDown className="w-4 h-4" />
-        </button>
-      </div>
+    <div
+      className={
+        layout === 'stack'
+          ? `grid grid-cols-1 gap-2 ${className}`
+          : `grid grid-cols-1 sm:grid-cols-2 gap-2 ${className}`
+      }
+    >
+      <ThemedSelect
+        pill={pill}
+        size={size}
+        searchable
+        disabled={disabled}
+        value={activeProvince}
+        onChange={handleProvinceSelect}
+        options={provinceOptions}
+        placeholder={allowAllOption ? 'Mọi tỉnh/thành' : 'Chọn tỉnh / thành phố…'}
+        searchPlaceholder="Tìm tỉnh/thành…"
+        emptyText="Không tìm thấy tỉnh/thành"
+        leftIcon={<MapPin className="w-3.5 h-3.5" />}
+        ariaLabel="Tỉnh / Thành phố"
+      />
 
-      {open && !disabled && (
-        <div
-          role="listbox"
-          className="absolute z-50 left-0 right-0 mt-1.5 bg-surface border border-border rounded-2xl shadow-card max-h-60 overflow-y-auto py-1 text-xs text-foreground"
-        >
-          {allowAllOption && (
-            <button
-              type="button"
-              onClick={() => pick('', null)}
-              className={`w-full px-3 py-2 text-left flex items-center justify-between hover:bg-surfaceMuted ${
-                !value ? 'text-primary font-semibold bg-primary-light' : 'text-foreground'
-              }`}
-            >
-              <span>{allLabel}</span>
-              {!value && <Check className="w-3.5 h-3.5 text-primary" />}
-            </button>
-          )}
-
-          {items.map((item) => {
-            const active =
-              (schoolId && item.id === schoolId) ||
-              normalizeSchoolKey(item.name) === normalizeSchoolKey(value);
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => pick(item.name, item.id.startsWith('local-') ? null : item.id)}
-                className={`w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-surfaceMuted ${
-                  active ? 'text-primary font-semibold bg-primary-light' : 'text-foreground'
-                }`}
-              >
-                <span className="truncate">{item.name}</span>
-                {active && <Check className="w-3.5 h-3.5 text-primary shrink-0" />}
-              </button>
-            );
-          })}
-
-          {!allowAllOption && canonicalInput.length >= 2 && !hasExactMatch && (
-            <button
-              type="button"
-              onClick={() => pick(canonicalInput, null)}
-              className="w-full px-3 py-2 text-left flex items-center gap-2 text-primary font-semibold border-t border-border hover:bg-primary-light"
-            >
-              <Plus className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Dùng tên trường: &ldquo;{canonicalInput}&rdquo;</span>
-            </button>
-          )}
-
-          {items.length === 0 && (allowAllOption || canonicalInput.length < 2) && (
-            <p className="px-3 py-2 text-mutedForeground">Nhập tên trường để tìm hoặc thêm mới</p>
-          )}
-        </div>
-      )}
+      <ThemedSelect
+        pill={pill}
+        size={size}
+        searchable
+        disabled={disabled || !activeProvince}
+        value={matchedSchoolValue}
+        onChange={handleSchoolSelect}
+        options={schoolOptions}
+        placeholder={!activeProvince ? (allowAllOption ? 'Chọn tỉnh để lọc trường' : 'Chọn tỉnh/thành trước') : placeholder}
+        searchPlaceholder="Tìm tên trường THPT…"
+        emptyText="Không thấy trường phù hợp trong tỉnh"
+        leftIcon={<School className="w-3.5 h-3.5" />}
+        ariaLabel={ariaLabel}
+      />
     </div>
   );
 };
+
+export const SchoolCombobox = ProvinceSchoolPicker;

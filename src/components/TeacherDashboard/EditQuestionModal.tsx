@@ -6,7 +6,7 @@ import { getQuestionImageUrl, uploadSolutionFile, MAX_SOLUTION_FILES, SolutionFi
 import { SUBJECT_PRESETS, GRADES } from '../../constants/subjectPresets';
 import { DIFFICULTY_LABELS } from '../../constants/chapters';
 import { parseHashtags } from '../../utils/hashtags';
-import { Button, Dialog, useToast } from '../ui';
+import { Button, Dialog, ThemedSelect, useToast } from '../ui';
 
 interface Props {
   question: any;
@@ -90,22 +90,50 @@ export const EditQuestionModal: React.FC<Props> = ({ question: q, userId, tagHin
         <p className="text-xs text-mutedForeground">Ảnh đề không đổi được (hãy xóa và cắt lại nếu cần). Đề đã tạo từ câu này giữ nguyên đáp án cũ.</p>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          <label>Môn
-            <select className="field mt-1" value={subject} onChange={e => setSubject(e.target.value)}>
-              {Object.keys(SUBJECT_PRESETS).map(s => <option key={s}>{s}</option>)}
-            </select></label>
-          <label>Khối
-            <select className="field mt-1" value={grade} onChange={e => setGrade(Number(e.target.value))}>
-              {GRADES.map(g => <option key={g} value={g}>Khối {g}</option>)}
-            </select></label>
-          <label>Dạng câu
-            <select className="field mt-1" value={part} onChange={e => changePart(Number(e.target.value))}>
-              <option value={1}>Phần I</option><option value={2}>Phần II</option><option value={3}>Phần III</option>
-            </select></label>
-          <label>Mức độ
-            <select className="field mt-1" value={difficulty} onChange={e => setDifficulty(Number(e.target.value))}>
-              {[1, 2, 3, 4].map(d => <option key={d} value={d}>{DIFFICULTY_LABELS[d]}</option>)}
-            </select></label>
+          <div>
+            <span className="block text-xs font-medium text-mutedForeground mb-1">Môn</span>
+            <ThemedSelect
+              size="sm"
+              ariaLabel="Môn"
+              value={subject}
+              onChange={(v) => setSubject(v)}
+              options={Object.keys(SUBJECT_PRESETS).map((s) => ({ value: s, label: s }))}
+            />
+          </div>
+          <div>
+            <span className="block text-xs font-medium text-mutedForeground mb-1">Khối</span>
+            <ThemedSelect
+              size="sm"
+              ariaLabel="Khối"
+              value={String(grade)}
+              onChange={(v) => setGrade(Number(v))}
+              options={GRADES.map((g) => ({ value: String(g), label: `Khối ${g}` }))}
+            />
+          </div>
+          <div>
+            <span className="block text-xs font-medium text-mutedForeground mb-1">Dạng câu</span>
+            <ThemedSelect
+              size="sm"
+              ariaLabel="Dạng câu"
+              value={String(part)}
+              onChange={(v) => changePart(Number(v))}
+              options={[
+                { value: '1', label: 'Phần I' },
+                { value: '2', label: 'Phần II' },
+                { value: '3', label: 'Phần III' },
+              ]}
+            />
+          </div>
+          <div>
+            <span className="block text-xs font-medium text-mutedForeground mb-1">Mức độ</span>
+            <ThemedSelect
+              size="sm"
+              ariaLabel="Mức độ"
+              value={String(difficulty)}
+              onChange={(v) => setDifficulty(Number(v))}
+              options={[1, 2, 3, 4].map((d) => ({ value: String(d), label: DIFFICULTY_LABELS[d] }))}
+            />
+          </div>
         </div>
 
         <div>
@@ -127,10 +155,20 @@ export const EditQuestionModal: React.FC<Props> = ({ question: q, userId, tagHin
             )}
             {part === 2 && (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">{['a', 'b', 'c', 'd'].map((s, i) => (
-                <label key={s} className="flex items-center gap-2">{s})
-                  <select className="field" value={p2[i]} onChange={e => { const n = [...p2]; n[i] = e.target.value; setKey(n.join('')); }}>
-                    <option value="T">Đúng</option><option value="F">Sai</option>
-                  </select></label>))}</div>
+                <div key={s} className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-mutedForeground shrink-0">{s})</span>
+                  <ThemedSelect
+                    size="sm"
+                    ariaLabel={`Ý ${s}`}
+                    value={p2[i]}
+                    onChange={(v) => { const n = [...p2]; n[i] = v; setKey(n.join('')); }}
+                    options={[
+                      { value: 'T', label: 'Đúng' },
+                      { value: 'F', label: 'Sai' },
+                    ]}
+                    containerClassName="flex-1"
+                  />
+                </div>))}</div>
             )}
             {part === 3 && <input className="field max-w-[220px] font-mono" value={key} onChange={e => setKey(e.target.value)} placeholder="vd: -1.5" />}
           </div>
@@ -157,7 +195,7 @@ export const EditQuestionModal: React.FC<Props> = ({ question: q, userId, tagHin
           <input type="checkbox" checked={practice} onChange={e => setPractice(e.target.checked)} /> Cho phép học sinh luyện tập câu này
         </label>
 
-        {error && <div role="alert" className="text-rose-600 dark:text-rose-400 text-xs font-medium bg-rose-500/12 border border-rose-500/35 rounded-2xl px-3.5 py-2">{error}</div>}
+        {error && <div role="alert" className="text-rose-600 dark:text-rose-400 text-xs font-medium bg-rose-500/15 border border-rose-500/35 rounded-2xl px-3.5 py-2">{error}</div>}
       </div>
     </Dialog>
   );

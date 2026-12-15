@@ -10,9 +10,14 @@ import { parseBatchAnswerText } from '../utils/answerParser';
 import { compressPdf } from '../lib/pdfCompress';
 import { sanitizeShortAnswerInput } from '../utils/scoring';
 import { ExamVisibility } from '../types/exam';
-import { SchoolCombobox } from './SchoolCombobox';
-import { canonicalSchoolName, resolveOrCreateSchool } from '../lib/schools';
-import { Button, Dialog, useToast } from './ui';
+import { ProvinceSchoolPicker } from './SchoolCombobox';
+import {
+  canonicalSchoolName,
+  findProvinceForSchool,
+  isVerifiedSchoolInProvince,
+  resolveOrCreateSchool,
+} from '../lib/schools';
+import { Button, Dialog, ThemedSelect, useToast } from './ui';
 
 interface CreateExamModalProps {
   currentUser?: any;
@@ -89,6 +94,7 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
   const initialVisibility: ExamVisibility =
     examToEdit?.visibility || (examToEdit?.is_private ? 'class' : 'public');
   const [visibility, setVisibility] = useState<ExamVisibility>(initialVisibility);
+  const [examProvince, setExamProvince] = useState<string>('');
   const [examSchool, setExamSchool] = useState<string>(
     canonicalSchoolName(examToEdit?.school_name || profile?.school || '')
   );
@@ -386,7 +392,14 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
 
       let resolvedSchoolId: string | null = examSchoolId;
       if (visibility === 'school' && examSchool.trim()) {
-        const resSch = await resolveOrCreateSchool(examSchool, examSchoolId);
+        const effectiveProvince = examProvince || (await findProvinceForSchool(examSchool)) || '';
+        const validSchool = await isVerifiedSchoolInProvince(effectiveProvince, examSchool);
+        if (!validSchool) {
+          toast.error('Vui lòng chọn Tỉnh/Thành phố và Trường học có sẵn trong danh mục.');
+          setIsSubmitting(false);
+          return;
+        }
+        const resSch = await resolveOrCreateSchool(examSchool, examSchoolId, effectiveProvince);
         resolvedSchoolId = resSch.id;
       }
 
@@ -515,28 +528,26 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-start">
             <div>
               <label className="font-semibold text-mutedForeground block mb-1.5 whitespace-nowrap">Môn học *</label>
-              <select
+              <ThemedSelect
+                ariaLabel="Môn học"
                 value={subject}
-                onChange={(e) => handleSubjectChange(e.target.value)}
-                className="field font-semibold text-foreground"
-              >
-                {Object.keys(SUBJECT_PRESETS).map(sub => (
-                  <option key={sub} value={sub}>{sub}</option>
-                ))}
-              </select>
+                onChange={handleSubjectChange}
+                options={Object.keys(SUBJECT_PRESETS).map((sub) => ({ value: sub, label: sub }))}
+              />
             </div>
 
             <div>
               <label className="font-semibold text-mutedForeground block mb-1.5 whitespace-nowrap">Khối lớp *</label>
-              <select
-                required
-                value={grade}
-                onChange={(e) => setGrade(e.target.value ? parseInt(e.target.value, 10) : '')}
-                className="field font-semibold text-foreground"
-              >
-                <option value="">— Chọn khối —</option>
-                {GRADES.map(g => <option key={g} value={g}>Khối {g}</option>)}
-              </select>
+              <ThemedSelect
+                ariaLabel="Khối lớp"
+                value={grade === '' ? '' : String(grade)}
+                onChange={(v) => setGrade(v ? parseInt(v, 10) : '')}
+                placeholder="— Chọn khối —"
+                options={[
+                  { value: '', label: '— Chọn khối —' },
+                  ...GRADES.map((g) => ({ value: String(g), label: `Khối ${g}` })),
+                ]}
+              />
             </div>
 
             <div>
@@ -719,14 +730,18 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
                 <span className="text-[11px] text-mutedForeground block font-medium">
                   Chỉ học sinh thuộc trường hoặc lớp của trường này mới thấy và làm được đề:
                 </span>
-                <SchoolCombobox
+                <ProvinceSchoolPicker
+                  province={examProvince}
+                  onProvinceChange={setExamProvince}
                   value={examSchool}
                   schoolId={examSchoolId}
-                  onChange={(name, id) => {
+                  onChange={(name, id, nextProvince) => {
                     setExamSchool(name);
                     setExamSchoolId(id);
+                    if (nextProvince !== undefined) setExamProvince(nextProvince);
                   }}
-                  placeholder="Chọn trường áp dụng..."
+                  layout="row"
+                  size="sm"
                   ariaLabel="Trường áp dụng kỳ thi"
                 />
               </div>
@@ -850,7 +865,7 @@ export const CreateExamModal: React.FC<CreateExamModalProps> = ({
               <button
                 type="button"
                 onClick={() => setBatchMode(!batchMode)}
-                className="text-xs bg-emerald-500/12 text-primary-dark hover:bg-emerald-500/20 border border-emerald-500/35 px-3 py-1 rounded-full font-bold flex items-center space-x-1 transition-all"
+                className="text-xs -/15 text-primary-dark hover:bg-emerald-500/20 border border-emerald-500/35 px-3 py-1 rounded-full font-bold flex items-center space-x-1 transition-all"
               >
                 <ClipboardList className="w-3.5 h-3.5" />
                 <span>{batchMode ? 'Đóng chế độ dán nhanh' : 'Dán đáp án hàng loạt (1-Click)'}</span>
@@ -888,7 +903,7 @@ PHẦN III: 1:1,5 2:1.5 3:-1 4:-1 5:-1 6:-1`}
                   </Button>
                 </div>
                 {batchFeedback && (
-                  <p className="text-[11px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 font-semibold bg-emerald-500/12 p-2.5 rounded-2xl border border-emerald-500/35">
+                  <p className="text-[11px] text-emerald-700  font-semibold -/15 p-2.5 rounded-2xl border border-emerald-500/35">
                     {batchFeedback}
                   </p>
                 )}
@@ -913,22 +928,25 @@ PHẦN III: 1:1,5 2:1.5 3:-1 4:-1 5:-1 6:-1`}
                       const val = answerKeys.part_1[q] || '';
                       return (
                         <div key={q} className={`flex items-center space-x-1 p-1.5 rounded-2xl border transition-all ${
-                          val ? 'bg-emerald-500/12 border-emerald-500/45' : 'bg-surfaceMuted/60 border-border/70'
+                          val ? '-/15 border-emerald-500/45' : 'bg-surfaceMuted/60 border-border/70'
                         }`}>
-                          <span className="text-[10px] font-bold text-mutedForeground w-5">C{q}:</span>
-                          <select
+                          <span className="text-[10px] font-bold text-mutedForeground w-5 shrink-0">C{q}:</span>
+                          <ThemedSelect
+                            size="sm"
+                            ariaLabel={`Đáp án câu ${q}`}
                             value={val}
-                            onChange={(e) => updateKey('part_1', q, e.target.value)}
-                            className={`w-full border rounded-full text-xs font-bold text-center py-0.5 focus:outline-none ${
-                              val ? 'bg-surface border-primary text-primary' : 'bg-surface border-border text-mutedForeground'
+                            onChange={(v) => updateKey('part_1', q, v)}
+                            options={[
+                              { value: '', label: '-' },
+                              { value: 'A', label: 'A' },
+                              { value: 'B', label: 'B' },
+                              { value: 'C', label: 'C' },
+                              { value: 'D', label: 'D' },
+                            ]}
+                            className={`!px-2 !py-0.5 !text-xs font-bold ${
+                              val ? '!border-primary !text-primary' : ''
                             }`}
-                          >
-                            <option value="">-</option>
-                            <option value="A">A</option>
-                            <option value="B">B</option>
-                            <option value="C">C</option>
-                            <option value="D">D</option>
-                          </select>
+                          />
                         </div>
                       );
                     })}
@@ -1003,7 +1021,7 @@ PHẦN III: 1:1,5 2:1.5 3:-1 4:-1 5:-1 6:-1`}
                       const val = answerKeys.part_3[q] || '';
                       return (
                         <div key={q} className={`p-2 rounded-2xl border transition-all ${
-                          val ? 'bg-emerald-500/12 border-emerald-500/45' : 'bg-surfaceMuted/60 border-border/70'
+                          val ? '-/15 border-emerald-500/45' : 'bg-surfaceMuted/60 border-border/70'
                         }`}>
                           <span className="text-[10px] font-bold text-mutedForeground block">Câu {q}:</span>
                           <input

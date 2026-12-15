@@ -92,7 +92,7 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
           {errorMsg && (
             <div
               role="alert"
-              className="p-3 bg-rose-500/12 border border-rose-500/35 rounded-2xl flex items-start space-x-2 text-xs text-rose-700 dark:text-rose-300"
+              className="p-3 -/15 border border-rose-500/35 rounded-2xl flex items-start space-x-2 text-xs text-rose-700 dark:text-rose-300"
             >
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
@@ -100,9 +100,9 @@ export const JoinClassModal: React.FC<JoinClassModalProps> = ({
           )}
 
           {joinedClass ? (
-            <div className="p-5 bg-emerald-500/12 border border-emerald-500/35 rounded-2xl text-center space-y-3">
+            <div className="p-5 -/15 border border-emerald-500/35 rounded-2xl text-center space-y-3">
               <CheckCircle2 className="w-10 h-10 text-emerald-600 dark:text-emerald-400 mx-auto" />
-              <h4 className="font-bold text-sm text-emerald-700 dark:text-emerald-300 dark:text-emerald-300">Bạn đã vào lớp thành công</h4>
+              <h4 className="font-bold text-sm text-emerald-700 ">Bạn đã vào lớp thành công</h4>
               <div className="bg-surface p-3.5 rounded-2xl border border-emerald-500/30 text-xs text-left space-y-1">
                 <p>Lớp: <b className="text-foreground">{joinedClass.name}</b></p>
                 <p>Môn học: <b className="text-foreground">{joinedClass.subject}</b></p>

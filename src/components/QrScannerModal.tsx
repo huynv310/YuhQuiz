@@ -145,13 +145,13 @@ export const QrScannerModal: React.FC<Props> = ({ onClose, onDetect }) => {
         )}
 
         {warning && (
-          <div role="alert" className="mt-3 p-2.5 bg-rose-500/12 border border-rose-500/35 rounded-2xl flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300 text-left">
+          <div role="alert" className="mt-3 p-2.5 -/15 border border-rose-500/35 rounded-2xl flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300 text-left">
             <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <span>{warning}</span>
           </div>
         )}
         {timedOut && !warning && (
-          <div className="mt-3 p-2.5 bg-amber-500/12 border border-amber-500/35 rounded-2xl flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300 text-left">
+          <div className="mt-3 p-2.5 -/15 border border-amber-500/35 rounded-2xl flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300 text-left">
             <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <span>Chưa tìm thấy mã QR sau 30 giây. Hãy đưa mã lại gần camera hơn, hoặc chọn ảnh/nhập mã thủ công.</span>
           </div>

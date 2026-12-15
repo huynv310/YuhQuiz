@@ -6,9 +6,15 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { QrImage } from './QrImage';
-import { SchoolCombobox } from './SchoolCombobox';
+import { ProvinceSchoolPicker } from './SchoolCombobox';
 import { SUBJECT_PRESETS } from '../constants/subjectPresets';
-import { canonicalSchoolName, resolveOrCreateSchool } from '../lib/schools';
+import { ThemedSelect } from './ui/ThemedSelect';
+import {
+  canonicalSchoolName,
+  findProvinceForSchool,
+  isVerifiedSchoolInProvince,
+  resolveOrCreateSchool,
+} from '../lib/schools';
 
 interface ClassroomModalProps {
   currentUser: any;
@@ -26,6 +32,7 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
   
   const [name, setName] = useState('');
   const [subject, setSubject] = useState('Toán');
+  const [province, setProvince] = useState('');
   const [school, setSchool] = useState(canonicalSchoolName(profile?.school || currentUser?.user_metadata?.school || ''));
   const [schoolId, setSchoolId] = useState<string | null>(profile?.school_id || null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -214,7 +221,16 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
 
     try {
       const classCode = generateClassCode();
-      const resolved = school.trim() ? await resolveOrCreateSchool(school, schoolId) : { id: null, name: '' };
+      let resolved: { id: string | null; name: string } = { id: null, name: '' };
+      if (school.trim()) {
+        const effectiveProvince = province || (await findProvinceForSchool(school)) || '';
+        const valid = await isVerifiedSchoolInProvince(effectiveProvince, school);
+        if (!valid) {
+          alert('Vui lòng chọn Tỉnh/Thành phố và Trường học có sẵn trong danh mục.');
+          return;
+        }
+        resolved = await resolveOrCreateSchool(school, schoolId, effectiveProvince);
+      }
       const payload: any = {
         teacher_id: currentUser.id,
         name: name.trim(),
@@ -361,24 +377,23 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
                   onChange={(e) => setName(e.target.value)}
                   className="field"
                 />
-                <select
-                  aria-label="Môn học"
+                <ThemedSelect
+                  ariaLabel="Môn học"
                   value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  className="field"
-                >
-                  {Object.keys(SUBJECT_PRESETS).map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
-                <SchoolCombobox
+                  onChange={setSubject}
+                  options={Object.keys(SUBJECT_PRESETS).map((s) => ({ value: s, label: s }))}
+                />
+                <ProvinceSchoolPicker
+                  province={province}
+                  onProvinceChange={setProvince}
                   value={school}
                   schoolId={schoolId}
-                  onChange={(val, id) => {
+                  onChange={(val, id, nextProvince) => {
                     setSchool(val);
                     setSchoolId(id);
+                    if (nextProvince !== undefined) setProvince(nextProvince);
                   }}
-                  placeholder="Chọn hoặc nhập trường..."
+                  layout="stack"
                   ariaLabel="Trường học của lớp"
                 />
                 <div className="flex justify-end gap-2 pt-1">
@@ -468,7 +483,7 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
                   <div>
                     <div className="flex items-center space-x-2">
                       <h4 className="font-extrabold text-lg text-foreground">{selectedClass.name}</h4>
-                      <span className="text-xs bg-emerald-500/12 text-primary-dark px-2.5 py-0.5 rounded-full font-bold border border-emerald-500/35">
+                      <span className="text-xs -/15 text-primary-dark px-2.5 py-0.5 rounded-full font-bold border border-emerald-500/35">
                         {selectedClass.subject}
                       </span>
                     </div>
@@ -490,7 +505,7 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
                     <button
                       onClick={() => handleDisbandClass(selectedClass.id, selectedClass.name)}
                       disabled={isDisbanding}
-                      className="flex items-center space-x-1.5 bg-rose-500/12 hover:bg-rose-500/22 text-rose-700 dark:text-rose-300 border border-rose-500/35 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-2xs"
+                      className="flex items-center space-x-1.5 -/15 hover:-/20 text-rose-700 dark:text-rose-300 border border-rose-500/35 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-2xs"
                       title="Giải tán lớp học này vĩnh viễn"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -550,7 +565,7 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
                               </span>
                             </td>
                             <td className="py-2.5 px-2 text-right">
-                              <span className="font-extrabold text-xs text-primary bg-emerald-500/12 px-2 py-0.5 rounded-md border border-emerald-500/35">
+                              <span className="font-extrabold text-xs text-primary -/15 px-2 py-0.5 rounded-md border border-emerald-500/35">
                                 {st.avgScore} đ
                               </span>
                             </td>
@@ -562,7 +577,7 @@ export const ClassroomModal: React.FC<ClassroomModalProps> = ({ currentUser, pro
                                 onClick={() => handleKickStudent(st.id, st.student_id, st.displayName)}
                                 disabled={kickingId === st.id}
                                 title="Kick học sinh này khỏi lớp"
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-500/12 hover:bg-rose-500/22 border border-rose-500/35 transition-all disabled:opacity-50"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold text-rose-600 dark:text-rose-400 -/15 hover:-/20 border border-rose-500/35 transition-all disabled:opacity-50"
                               >
                                 <Trash2 className="w-3 h-3" />
                                 {kickingId === st.id ? '...' : 'Kick'}

@@ -4,12 +4,13 @@ import { supabase } from '../lib/supabase';
 import { RankIcon, rankColor } from './RankBadge';
 import { useSeasonCountdown } from '../hooks/useSeasonCountdown';
 import { SchoolCombobox } from './SchoolCombobox';
-import { canonicalSchoolName, normalizeSchoolKey } from '../lib/schools';
+import { canonicalSchoolName, findProvinceForSchool, normalizeSchoolKey } from '../lib/schools';
 import { Badge, Button, Card, Tabs } from './ui';
 
 interface TeacherRow {
   full_name: string;
   school: string | null;
+  province?: string | null;
   exams_count: number;
   rank_tier: string;
 }
@@ -17,6 +18,7 @@ interface TeacherRow {
 interface StudentRow {
   full_name: string;
   school: string | null;
+  province?: string | null;
   exams_completed: number;
   avg_score: number;
   rank_score: number;
@@ -56,7 +58,9 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
   const [teachers, setTeachers] = useState<TeacherRow[] | null>(null);
   const [students, setStudents] = useState<StudentRow[] | null>(null);
   const [loading, setLoading] = useState(false);
+  const [provinceFilter, setProvinceFilter] = useState('');
   const [schoolFilter, setSchoolFilter] = useState('');
+  const [inferredProvs, setInferredProvs] = useState<Record<string, string>>({});
   const [page, setPage] = useState(0);
   const { label: countdownLabel, resetDate } = useSeasonCountdown();
 
@@ -86,15 +90,36 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
     setPage(0);
   };
 
+  useEffect(() => {
+    const raw = tab === 'teacher' ? teachers : students;
+    if (!raw || !provinceFilter) return;
+    let alive = true;
+    const missing = raw.filter((r) => !r.province && r.school).map((r) => canonicalSchoolName(r.school));
+    const unique = Array.from(new Set(missing)).filter((s) => s && !(s in inferredProvs));
+    if (unique.length === 0) return;
+    Promise.all(unique.map(async (s) => [s, await findProvinceForSchool(s)] as const)).then((pairs) => {
+      if (!alive) return;
+      setInferredProvs((prev) => ({ ...prev, ...Object.fromEntries(pairs) }));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [tab, teachers, students, provinceFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const filteredRows = useMemo(() => {
     const raw = tab === 'teacher' ? teachers : students;
     if (!raw) return null;
     const key = normalizeSchoolKey(schoolFilter);
     return raw.filter((r) => {
+      const canon = canonicalSchoolName(r.school);
+      if (provinceFilter) {
+        const rowProv = r.province || inferredProvs[canon] || '';
+        if (rowProv !== provinceFilter) return false;
+      }
       if (!key) return true;
-      return normalizeSchoolKey(canonicalSchoolName(r.school)).includes(key);
+      return normalizeSchoolKey(canon) === key || normalizeSchoolKey(canon).includes(key);
     });
-  }, [tab, teachers, students, schoolFilter]);
+  }, [tab, teachers, students, provinceFilter, schoolFilter, inferredProvs]);
 
   const totalPages = filteredRows ? Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE)) : 1;
   const pageRows = filteredRows
@@ -125,8 +150,8 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
             : 'Xếp theo điểm ưu tiên số lượng đề đã làm trong năm học hiện tại.'}
         </p>
 
-        {/* Controls: Segmented Tab + School Filter */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        {/* Controls: Segmented Tab + Strict 2-Step Province/School Filter */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
           <Tabs
             value={tab}
             onChange={(v) => switchTab(v)}
@@ -139,15 +164,22 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
 
           <SchoolCombobox
             pill
+            size="sm"
+            province={provinceFilter}
+            onProvinceChange={(prov) => {
+              setProvinceFilter(prov);
+              setSchoolFilter('');
+              setPage(0);
+            }}
             value={schoolFilter}
             onChange={(name) => {
               setSchoolFilter(name);
               setPage(0);
             }}
             allowAllOption
-            allLabel="Lọc theo trường"
+            allLabel="Mọi trường trong tỉnh"
             ariaLabel="Lọc bảng xếp hạng theo trường"
-            className="w-full sm:w-64"
+            className="w-full lg:w-[440px]"
           />
         </div>
 
@@ -248,9 +280,9 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
                             <PositionBadge pos={pageStart + i + 1} />
                           </td>
                           <td className="px-4 py-3">
-                            <span className="inline-flex items-center gap-2">
+                            <span className="inline-flex items-center gap-2 whitespace-nowrap">
                               <RankIcon tier={t.rank_tier} size={24} />
-                              <span className="font-semibold text-xs" style={{ color: rankColor(t.rank_tier) }}>
+                              <span className="font-semibold text-xs whitespace-nowrap" style={{ color: rankColor(t.rank_tier) }}>
                                 {t.rank_tier}
                               </span>
                             </span>
@@ -288,9 +320,9 @@ export const GlobalLeaderboard: React.FC<GlobalLeaderboardProps> = ({ defaultRol
                             <PositionBadge pos={pageStart + i + 1} />
                           </td>
                           <td className="px-4 py-3">
-                            <span className="inline-flex items-center gap-2">
+                            <span className="inline-flex items-center gap-2 whitespace-nowrap">
                               <RankIcon tier={s.rank_tier} size={24} />
-                              <span className="font-semibold text-xs" style={{ color: rankColor(s.rank_tier) }}>
+                              <span className="font-semibold text-xs whitespace-nowrap" style={{ color: rankColor(s.rank_tier) }}>
                                 {s.rank_tier}
                               </span>
                             </span>

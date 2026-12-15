@@ -8,6 +8,7 @@ import { parsePart2Key, normalizePart3Key } from '../../utils/autoGen';
 import { sanitizeShortAnswerInput } from '../../utils/scoring';
 import { SolutionView } from '../SolutionView';
 import { useReveal } from '../../lib/motion';
+import { ThemedSelect } from '../ui/ThemedSelect';
 
 interface PQuestion { id: string; subject: string; grade: number; topic_tags: string[]; part: number; difficulty: number; content_image_url: string }
 interface PKey { id: string; part: number; correct_key: string; solution_text: string | null; solution_files: any[] }
@@ -87,7 +88,7 @@ export const PracticeView: React.FC = () => {
   return (
     <div ref={rootRef} className="max-w-3xl mx-auto px-4 py-6 space-y-5">
       <div data-reveal className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-2xl bg-primary text-primary-ink grid place-items-center"><Dumbbell className="w-6 h-6" /></div>
+        <div className="w-11 h-11 shrink-0 rounded-2xl bg-primary text-primary-ink grid place-items-center"><Dumbbell className="w-6 h-6" /></div>
         <div>
           <h1 className="text-xl font-extrabold text-foreground">Luyện tập</h1>
           <p className="text-sm text-mutedForeground">Làm tự do các câu trong kho bài tập của giáo viên, bấm “Kiểm tra” để xem đáp án.</p>
@@ -96,27 +97,63 @@ export const PracticeView: React.FC = () => {
 
       <div data-reveal className="bg-surface rounded-3xl border border-border shadow-card p-4 sm:p-5 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-          <select className="field" value={subject} onChange={e => setSubject(e.target.value)} aria-label="Môn">
-            <option value="">Mọi môn</option>
-            {Object.keys(SUBJECT_PRESETS).map(s => <option key={s}>{s}</option>)}
-          </select>
-          <select className="field" value={grade} onChange={e => setGrade(Number(e.target.value))} aria-label="Khối">
-            <option value={0}>Mọi khối</option>
-            {GRADES.map(g => <option key={g} value={g}>Khối {g}</option>)}
-          </select>
-          <select className="field" value={tag} onChange={e => setTag(e.target.value)} aria-label="Chủ đề">
-            <option value="">Mọi chủ đề</option>
-            {tags.map(t => <option key={t} value={t}>#{t}</option>)}
-          </select>
-          <select className="field" value={part} onChange={e => setPart(Number(e.target.value))} aria-label="Dạng câu">
-            <option value={0}>Mọi dạng</option>
-            <option value={1}>Phần I · Trắc nghiệm</option>
-            <option value={2}>Phần II · Đúng/Sai</option>
-            <option value={3}>Phần III · Trả lời ngắn</option>
-          </select>
-          <select className="field sm:col-span-2 lg:col-span-1" value={count} onChange={e => setCount(Number(e.target.value))} aria-label="Số câu">
-            {[5, 10, 20, 30].map(n => <option key={n} value={n}>{n} câu</option>)}
-          </select>
+          <ThemedSelect
+            pill
+            size="sm"
+            ariaLabel="Môn"
+            value={subject}
+            onChange={(v) => setSubject(v)}
+            options={[
+              { value: '', label: 'Mọi môn' },
+              ...Object.keys(SUBJECT_PRESETS).map((s) => ({ value: s, label: s })),
+            ]}
+          />
+          <ThemedSelect
+            pill
+            size="sm"
+            ariaLabel="Khối"
+            value={String(grade)}
+            onChange={(v) => setGrade(Number(v))}
+            options={[
+              { value: '0', label: 'Mọi khối' },
+              ...GRADES.map((g) => ({ value: String(g), label: `Khối ${g}` })),
+            ]}
+          />
+          <ThemedSelect
+            pill
+            size="sm"
+            searchable
+            ariaLabel="Chủ đề"
+            value={tag}
+            onChange={(v) => setTag(v)}
+            searchPlaceholder="Tìm chủ đề…"
+            options={[
+              { value: '', label: 'Mọi chủ đề' },
+              ...tags.map((t) => ({ value: t, label: `#${t}` })),
+            ]}
+          />
+          <ThemedSelect
+            pill
+            size="sm"
+            ariaLabel="Dạng câu"
+            value={String(part)}
+            onChange={(v) => setPart(Number(v))}
+            options={[
+              { value: '0', label: 'Mọi dạng' },
+              { value: '1', label: 'Phần I · Trắc nghiệm' },
+              { value: '2', label: 'Phần II · Đúng/Sai' },
+              { value: '3', label: 'Phần III · Trả lời ngắn' },
+            ]}
+          />
+          <ThemedSelect
+            pill
+            size="sm"
+            ariaLabel="Số câu"
+            value={String(count)}
+            onChange={(v) => setCount(Number(v))}
+            options={[5, 10, 20, 30].map((n) => ({ value: String(n), label: `${n} câu` }))}
+            containerClassName="sm:col-span-2 lg:col-span-1"
+          />
         </div>
         <div className="flex justify-end">
           <button onClick={start} disabled={busy} className="btn btn-primary w-full sm:w-auto">

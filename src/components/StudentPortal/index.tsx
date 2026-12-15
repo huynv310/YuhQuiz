@@ -1,15 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Routes, Route, Navigate, Link } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import {
   UserCircle,
   Dumbbell,
   BookOpen,
-  BookMarked,
-  Activity,
   Trophy,
   Users,
   Clock,
-  ArrowRight,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { canonicalSchoolName, normalizeSchoolKey } from '../../lib/schools';
@@ -18,7 +15,6 @@ import { ExamList } from './ExamList';
 import { ProfileView } from '../ProfileView';
 import { PracticeView } from './PracticeView';
 import { GlobalLeaderboard } from '../GlobalLeaderboard';
-import { Badge, Card } from '../ui';
 
 interface StudentPortalProps {
   currentUser: any;
@@ -30,32 +26,6 @@ interface StudentPortalProps {
   onBackToHome?: () => void;
   onSwitchToTeacher?: () => void;
 }
-
-const RoadmapNotice: React.FC<{
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  description: string;
-}> = ({ icon: Icon, title, description }) => (
-  <div className="max-w-2xl mx-auto px-4 py-12">
-    <Card padding="lg" className="text-center space-y-4">
-      <div className="w-12 h-12 rounded-2xl bg-surfaceMuted text-mutedForeground flex items-center justify-center mx-auto">
-        <Icon className="w-6 h-6" />
-      </div>
-      <Badge tone="neutral">Sắp ra mắt</Badge>
-      <h2 className="font-heading text-xl font-bold text-foreground">{title}</h2>
-      <p className="text-sm text-mutedForeground max-w-md mx-auto leading-relaxed">{description}</p>
-      <div className="pt-2 flex flex-wrap justify-center gap-2">
-        <Link to="/student/exams" className="btn btn-primary">
-          <span>Về danh sách thi</span>
-          <ArrowRight className="w-4 h-4" />
-        </Link>
-        <Link to="/student/practice" className="btn btn-secondary">
-          <span>Sang luyện tập</span>
-        </Link>
-      </div>
-    </Card>
-  </div>
-);
 
 export const StudentPortal: React.FC<StudentPortalProps> = (props) => {
   const [selectedSchool, setSelectedSchool] = useState<string>('all');
@@ -114,8 +84,6 @@ export const StudentPortal: React.FC<StudentPortalProps> = (props) => {
     { to: '/student/practice', label: 'Luyện tập', mobileLabel: 'Luyện tập', icon: Dumbbell, mobilePrimary: true },
     { to: '/student/leaderboard', label: 'Xếp hạng', mobileLabel: 'Xếp hạng', icon: Trophy, mobilePrimary: true },
     { to: '/student/history', label: 'Lịch sử & Tiến độ', icon: Clock },
-    { to: '/student/notebook', label: 'Sổ tay SM-2', icon: BookMarked, badge: 'Sắp mở' },
-    { to: '/student/radar', label: 'Phân tích lỗ hổng', icon: Activity, badge: 'Sắp mở' },
     { to: '/student/profile', label: 'Hồ sơ cá nhân', icon: UserCircle },
   ];
 
@@ -173,26 +141,6 @@ export const StudentPortal: React.FC<StudentPortalProps> = (props) => {
             <div className="p-4 md:p-8">
               <GlobalLeaderboard defaultRole="student" bare />
             </div>
-          }
-        />
-        <Route
-          path="notebook"
-          element={
-            <RoadmapNotice
-              icon={BookMarked}
-              title="Sổ tay câu sai SM-2"
-              description="Thuật toán lặp lại ngắt quãng SuperMemo-2 đang được hoàn thiện để nhắc bạn ôn tập lại đúng những câu từng làm sai."
-            />
-          }
-        />
-        <Route
-          path="radar"
-          element={
-            <RoadmapNotice
-              icon={Activity}
-              title="Phân tích lỗ hổng kiến thức"
-              description="Bản đồ Radar và Heatmap theo chuyên đề đang được phát triển để chỉ ra chính xác mảng kiến thức cần củng cố sau mỗi bài thi."
-            />
           }
         />
         <Route

@@ -80,7 +80,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ exam, submis
             const tone = rank === 1 ? 'warning' : rank === 2 ? 'neutral' : rank === 3 ? 'primary' : 'neutral';
             const itemBg =
               rank === 1
-                ? 'bg-amber-500/12 border-amber-500/35'
+                ? '-/15 border-amber-500/35'
                 : 'bg-surface border-border';
 
             return (

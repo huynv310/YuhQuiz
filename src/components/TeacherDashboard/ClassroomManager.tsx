@@ -10,9 +10,14 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { QrImage } from '../QrImage';
-import { SchoolCombobox } from '../SchoolCombobox';
+import { ProvinceSchoolPicker } from '../SchoolCombobox';
 import { SUBJECT_PRESETS } from '../../constants/subjectPresets';
-import { canonicalSchoolName, resolveOrCreateSchool } from '../../lib/schools';
+import {
+  canonicalSchoolName,
+  findProvinceForSchool,
+  isVerifiedSchoolInProvince,
+  resolveOrCreateSchool,
+} from '../../lib/schools';
 import { Badge, Button, Card, ConfirmDialog, Dialog, Input, Select, useToast } from '../ui';
 
 interface ClassroomManagerProps {
@@ -38,6 +43,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
 
   const [name, setName] = useState('');
   const [subject, setSubject] = useState('Toán');
+  const [province, setProvince] = useState('');
   const [school, setSchool] = useState(
     canonicalSchoolName(profile?.school || currentUser?.user_metadata?.school || '')
   );
@@ -216,9 +222,16 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
     setIsCreatingBusy(true);
     try {
       const classCode = generateClassCode();
-      const resolved = school.trim()
-        ? await resolveOrCreateSchool(school, schoolId)
-        : { id: null, name: '' };
+      let resolved: { id: string | null; name: string } = { id: null, name: '' };
+      if (school.trim()) {
+        const effectiveProvince = province || (await findProvinceForSchool(school)) || '';
+        const valid = await isVerifiedSchoolInProvince(effectiveProvince, school);
+        if (!valid) {
+          toast.error('Vui lòng chọn Tỉnh/Thành phố và Trường học có sẵn trong danh mục.');
+          return;
+        }
+        resolved = await resolveOrCreateSchool(school, schoolId, effectiveProvince);
+      }
       const payload: any = {
         teacher_id: currentUser.id,
         name: name.trim(),
@@ -352,16 +365,19 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
               </Select>
               <div>
                 <label className="block text-xs font-semibold text-mutedForeground mb-1.5">
-                  Trường học
+                  Tỉnh/Thành &amp; Trường học
                 </label>
-                <SchoolCombobox
+                <ProvinceSchoolPicker
+                  province={province}
+                  onProvinceChange={setProvince}
                   value={school}
                   schoolId={schoolId}
-                  onChange={(val, id) => {
+                  onChange={(val, id, nextProvince) => {
                     setSchool(val);
                     setSchoolId(id);
+                    if (nextProvince !== undefined) setProvince(nextProvince);
                   }}
-                  placeholder="Chọn hoặc nhập trường..."
+                  layout="row"
                   ariaLabel="Trường học của lớp"
                 />
               </div>
@@ -710,7 +726,7 @@ export const ClassroomManager: React.FC<ClassroomManagerProps> = ({
         description={
           <div className="space-y-2">
             <p>Hành động này không thể hoàn tác:</p>
-            <ul className="list-disc pl-5 text-xs space-y-1 text-rose-700 dark:text-rose-300 bg-rose-500/12 p-3 rounded-2xl">
+            <ul className="list-disc pl-5 text-xs space-y-1 text-rose-700 dark:text-rose-300 -/15 p-3 rounded-2xl">
               <li>Toàn bộ {studentsWithStats.length} học sinh sẽ bị gỡ khỏi lớp.</li>
               <li>Tất cả lượt giao đề cho lớp này sẽ bị xóa.</li>
               <li>Dữ liệu lớp học bị xóa vĩnh viễn.</li>

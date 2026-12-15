@@ -11,6 +11,7 @@ import {
 import { LogoMark } from './Logo';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { useConsent } from './ConsentProvider';
+import { ThemedSelect } from './ui/ThemedSelect';
 
 export interface AppNavItem {
   to: string;
@@ -98,7 +99,11 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   const handleSidebarMouseEnter = () => {
     clearHoverTimers();
-    openTimerRef.current = window.setTimeout(() => setHovered(true), 80);
+    openTimerRef.current = window.setTimeout(() => setHovered(true), 180);
+  };
+
+  const cancelExpandOnCollapsedTap = () => {
+    if (collapsed) clearHoverTimers();
   };
 
   const handleSidebarMouseLeave = () => {
@@ -161,20 +166,19 @@ export const AppShell: React.FC<AppShellProps> = ({
 
         <div className="flex items-center gap-1.5 shrink-0">
           {schoolOptions.length > 0 && (
-            <div className="max-w-[112px] min-[430px]:max-w-[132px]">
-              <select
-                aria-label="Chọn không gian trường"
+            <div className="w-[126px] min-[430px]:w-[148px]">
+              <ThemedSelect
+                pill
+                size="sm"
+                searchable={schoolOptions.length > 8}
+                ariaLabel="Chọn không gian trường"
                 value={selectedSchool}
-                onChange={(e) => onSelectSchool(e.target.value)}
-                className="w-full bg-surface border border-border rounded-full px-2.5 py-1 text-[11px] font-medium text-foreground truncate focus:outline-none focus:ring-2 focus:ring-accent"
-              >
-                <option value="all">Tất cả trường</option>
-                {schoolOptions.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => onSelectSchool(v)}
+                options={[
+                  { value: 'all', label: 'Tất cả trường' },
+                  ...schoolOptions.map((s) => ({ value: s.id, label: s.name })),
+                ]}
+              />
             </div>
           )}
 
@@ -212,6 +216,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           <div className="h-16 flex items-center px-[20px] border-b border-border/70 shrink-0">
             <button
               type="button"
+              onMouseDown={cancelExpandOnCollapsedTap}
               onClick={onBrandClick}
               title={collapsed ? 'Về trang chủ' : undefined}
               className="flex items-center gap-2.5 min-w-0 text-left w-full"
@@ -249,28 +254,23 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <span className="block px-1 text-[11px] font-medium text-mutedForeground whitespace-nowrap">
                   Không gian trường
                 </span>
-                <div className="relative">
-                  <Building2 className="w-4 h-4 text-mutedForeground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <select
-                    aria-label="Chọn không gian trường"
-                    value={selectedSchool}
-                    onMouseDown={() => setSelectPinned(true)}
-                    onFocus={() => setSelectPinned(true)}
-                    onBlur={() => setSelectPinned(false)}
-                    onChange={(e) => {
-                      onSelectSchool(e.target.value);
-                      setSelectPinned(false);
-                    }}
-                    className="w-full bg-surface hover:bg-surfaceMuted border border-border rounded-full pl-9 pr-3 py-1.5 text-xs font-semibold text-foreground truncate focus:outline-none focus:ring-2 focus:ring-accent"
-                  >
-                    <option value="all">Tất cả không gian</option>
-                    {schoolOptions.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <ThemedSelect
+                  pill
+                  size="sm"
+                  searchable={schoolOptions.length > 8}
+                  ariaLabel="Chọn không gian trường"
+                  value={selectedSchool}
+                  onOpenChange={(isOpen) => setSelectPinned(isOpen)}
+                  onChange={(v) => {
+                    onSelectSchool(v);
+                    setSelectPinned(false);
+                  }}
+                  leftIcon={<Building2 className="w-3.5 h-3.5" />}
+                  options={[
+                    { value: 'all', label: 'Tất cả không gian' },
+                    ...schoolOptions.map((s) => ({ value: s.id, label: s.name })),
+                  ]}
+                />
               </div>
             )}
           </div>
@@ -310,9 +310,11 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           {/* Footer Actions + Theme Switcher */}
           <div className="p-2.5 border-t border-border/70 space-y-1.5 shrink-0">
-            <div className="py-1 flex items-center justify-center">
+            <div className="py-1 flex items-center justify-center overflow-hidden" onMouseDown={cancelExpandOnCollapsedTap}>
               {expanded ? (
-                <ThemeSwitcher variant="segmented" compact className="w-full justify-center" />
+                <div className="w-[244px] shrink-0 flex justify-center">
+                  <ThemeSwitcher variant="segmented" compact className="w-full justify-center" />
+                </div>
               ) : (
                 <ThemeSwitcher variant="icon" />
               )}
